@@ -83,3 +83,7 @@ _Nothing recorded yet._
 | MOD7-T60 | 2026-12-12 | feature | closed | Battle portraits: each lance slot shows its controlling player's name beneath it in their colour; colours by seat P1 sky blue, P2 orange (the LOG's), P3 purple, P4 green | FourPlayerTests; played 2026-12-12 |
 | MOD7-T61 | 2026-12-12 | chore | open | Overnight self-test: Claude runs Player 1 and Player 2 (both through the AutoPlay bridge), restarts them as needed, and tests every mid-mission drop-in variation until they work | — |
 | MOD7-T62 | 2026-12-12 | feature | closed | SKIP MANUAL switch under SKIP INTROS in SEAMLESS COOP, on for now: the MANUAL popups don't show at the main menu | played 2026-12-12: MANUAL stays shut |
+| MOD7-T63 | 2026-12-13 | fix | closed | One failing piece of the per-frame co-op tick no longer stops all of it (hosting, handovers, the held mission-start launch) for the session | 692b4fe v65; played on 2.4.7-5B: friend follows LOAD to ship |
+| MOD7-T64 | 2026-12-13 | fix | closed | The test suite finds no tests: dotnet test (.NET SDK 11.0.100-rc.3) on tests\ builds the DLL but reports 'No test is available' (NUnit3TestAdapter 4.6.0, Test.Sdk 17.11.1, net8.0) (found by /tests) | — |
+| MOD7-T65 | 2026-12-13 | chore | closed | Add the MIT license (MindAttic LLC, 2026), as in the other MindAttic repos | — |
+| MOD7-T66 | 2026-12-13 | docs | closed | README, GitHub Pages, NexusMods texts, mod.json Description and the GitHub repo page brought up to v67 / UCU 2.4.8-5B, with the MIT license and the matching-content (def hash) advice | — |

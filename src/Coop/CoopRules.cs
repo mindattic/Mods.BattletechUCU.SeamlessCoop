@@ -318,7 +318,7 @@ namespace Mods.BattletechUCU.Coop
             var lines = new List<string>
             {
                 "Co-op: " + LanceText(players) + ". You are Player " + role + (role == 1 ? " (the host)." : "."),
-                "Portrait borders show who controls each Mech in their colour: blue = P1, orange = P2, purple = P3, green = P4; each Mech's player is named above its portrait. Other players' Mechs are dimmed and can't be selected.",
+                "Portrait borders show who controls each Mech in their colour: blue = P1, orange = P2, purple = P3, green = P4; what another player is preparing shows above their Mech's portrait. Other players' Mechs are dimmed and can't be selected.",
                 "SEAMLESS COOP > PARTY (the button upper right) shows who controls which slot M1-M4" + (role == 1 ? " (drag a slot onto a player to give it to them); CHEATS has WIN MISSION." : "; the host changes it."),
             };
             if (waitingForPlayer2)
@@ -371,7 +371,7 @@ namespace Mods.BattletechUCU.Coop
                 ("THE MISSION",
                  b + "The host picks the contract and fills the lance, as in single player.\n"
                  + b + "Each friend with a slot presses READY in MISSION SETUP; the host's button becomes DEPLOY once all are ready.\n"
-                 + b + "In battle each player moves and fires their own Mechs; the others' carry their player's name and colour.\n"
+                 + b + "In battle each player moves and fires their own Mechs; the others' carry their player's colour, and a small line over their portrait says what that player is preparing (Preparing to Move, Bracing...).\n"
                  + b + "Afterwards every Mech, with its damage, its MechWarrior and the salvage, comes home to the host's company, whoever played it."),
                 ("THE SHIP",
                  b + "Everyone has every ship screen: Mech Bay and Mech Lab, Store, Barracks, Engineering, the Star Map and contracts.\n"
@@ -758,6 +758,50 @@ namespace Mods.BattletechUCU.Coop
             float side = Math.Max(24f, (float)Math.Round(screenH * 0.036f));
             return new Box(screenW - side - 4, 4, side, side);
         }
+
+        /// <summary>
+        /// What a player is preparing with their selected Mech, from the game's selection state (owner, 2026-12-15, MOD7-T71:
+        /// "type out a tiny label above their pilot portrait like 'Preparing to Move' or 'Preparing to Fire', 'Preparing to
+        /// Jump' 'Bracing' just so other players know"); null for a state that plans nothing (no Mech picked yet).
+        /// </summary>
+        public static string IntentText(string selectionState)
+        {
+            switch (selectionState)
+            {
+                case "SelectionStateMove": case "SelectionStateShadowMove": return "Preparing to Move";
+                case "SelectionStateMoveBackward": return "Preparing to Reverse";
+                case "SelectionStateSprint": return "Preparing to Sprint";
+                case "SelectionStateJump": return "Preparing to Jump";
+                case "SelectionStateFire": case "SelectionStateFireMulti": return "Preparing to Fire";
+                case "SelectionStateMoraleAttack": return "Preparing a Called Shot";
+                case "SelectionStateSensorLock": return "Preparing a Sensor Lock";
+                case "SelectionStateActiveProbe": return "Preparing an Active Probe";
+                case "SelectionStateCoolantVent": return "Preparing to Vent";
+                case "SelectionStateDoneWithMech": return "Bracing";
+                case "SelectionStateEject": return "Preparing to Eject";
+                default: return null;
+            }
+        }
+
+        /// <summary>A player's intent for one Mech, sent to the host and from the host to everyone: "ccoop|intent|player|mech|text";
+        /// an empty text clears it.</summary>
+        public static string EncodeIntent(string playerId, string actorGuid, string text)
+        {
+            if (!SafeField(playerId) || !SafeField(actorGuid) || (text ?? "").IndexOf('|') >= 0) return null;
+            return SyncPrefix + "intent|" + playerId + "|" + actorGuid + "|" + (text ?? "");
+        }
+
+        /// <summary>Reads EncodeIntent: { player, mech, text } (text "" clears), or null if it isn't one.</summary>
+        public static string[] DecodeIntent(string payload)
+        {
+            const string head = SyncPrefix + "intent|";
+            if (payload == null || !payload.StartsWith(head, StringComparison.Ordinal)) return null;
+            string[] f = payload.Substring(head.Length).Split('|');
+            if (f.Length != 3 || !SafeField(f[0]) || !SafeField(f[1]) || f[2].Length > 64) return null;
+            return f;
+        }
+
+        static bool SafeField(string s) => !string.IsNullOrEmpty(s) && s.Length <= 128 && s.IndexOf('|') < 0;
 
         /// <summary>The connected guests to put on UCU's ready list (MOD7-T12, owner 2026-12-12: nobody waits on a
         /// click): every one not on it yet, when GuestsAlwaysReady is on. Empty ids are skipped.</summary>

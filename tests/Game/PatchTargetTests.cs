@@ -127,6 +127,8 @@ public class PatchTargetTests
             "HostBeforeContractPatch",
             // 2026-12-12: the SKULL MENU's slot plan decides; UCU's OWNER popup writes into it; the COOP buttons; a second copy on one PC
             "OwnerPopupFollowsPlanPatch", "GuestEventChoicePatch", "CoopMenuButtonPatch",  "SecondPlayerProfilePatch", "SecondPlayerProfileSavePatch",
+            // 2026-12-15: what each player is preparing, over their portraits (MOD7-T71)
+            "IntentSelectionPatch", "IntentHostPatch",
             // 2026-12-12: the waiting room (MOD7-T25)
             "StayInHostLobbyPatch", "DirectAddressWaitPatch", "LanListPatch", "HostBeforeRestartedContractPatch",
         }.OrderBy(n => n, StringComparer.Ordinal)));

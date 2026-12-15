@@ -99,35 +99,45 @@ namespace Mods.BattletechUCU.Coop.Patches
     }
 
     /// <summary>
-    /// Each lance portrait's player, named above it in their colour (owner, 2026-12-12, MOD7-T60: "the players name beneath
-    /// each mech slot"; then "lets put the Playername above the pilot icon, below is overlapping the quick slot bar"). OwnerColorPatch notes where each portrait is every frame; CornerButton draws the names (IMGUI).
+    /// Over each lance portrait, what its player is preparing (owner, 2026-12-15, MOD7-T71: "tiny and discrete and aligned to
+    /// the mech without overlapping it"; "don't put player name above mech portraits"): another player's intent from
+    /// PlayerIntents, in that player's colour, just above the portrait (below it is the quick slot bar). OwnerColorPatch
+    /// notes where each portrait is every frame; CornerButton draws the labels (IMGUI).
     /// </summary>
     internal static class PortraitNames
     {
-        struct Seen { public Rect Where; public string Name; public int Colour; public int Frame; }
+        struct Seen { public Rect Where; public int Frame; }
         static readonly Dictionary<CombatHUDPortrait, Seen> Shown = new Dictionary<CombatHUDPortrait, Seen>();
+        static GUIStyle _style;
+        static int _size;
 
-        internal static void Note(CombatHUDPortrait portrait, Rect where, string name, int colour) =>
-            Shown[portrait] = new Seen { Where = where, Name = name, Colour = colour, Frame = Time.frameCount };
+        internal static void Note(CombatHUDPortrait portrait, Rect where) => Shown[portrait] = new Seen { Where = where, Frame = Time.frameCount };
 
-        /// <summary>Draws the names of the portraits seen in the last couple of frames; forgets the rest.</summary>
+        /// <summary>Draws the labels of the portraits seen in the last couple of frames; forgets the rest.</summary>
         internal static void Draw()
         {
             if (Shown.Count == 0) return;
-            if (UnityGameInstance.BattleTechGame?.Combat == null) { Shown.Clear(); return; }
+            CombatGameState combat = UnityGameInstance.BattleTechGame?.Combat;
+            if (combat == null) { Shown.Clear(); return; }
             foreach (var gone in Shown.Where(kv => kv.Key == null || Time.frameCount - kv.Value.Frame > 2).Select(kv => kv.Key).ToList()) Shown.Remove(gone);
-            foreach (Seen s in Shown.Values)
+            int size = Mathf.Max(10, Mathf.RoundToInt(Screen.height / 90f));
+            if (_style == null || _size != size)
             {
-                if (string.IsNullOrEmpty(s.Name) || s.Where.width < 8) continue;
-                float h = Mathf.Max(14f, Mathf.Round(Screen.height / 60f));
-                // Above the portrait: below it overlaps the quick slot bar (owner, 2026-12-12).
-                var r = new Rect(s.Where.x, s.Where.y - h - 1, s.Where.width, h);
-                var style = new GUIStyle(CoopLook.Label) { alignment = TextAnchor.LowerCenter, fontSize = Mathf.RoundToInt(h * 0.8f), fontStyle = FontStyle.Bold, wordWrap = false };
-                float[] rgb = CoopRules.Rgb(s.Colour);
-                style.normal.textColor = new Color(0f, 0f, 0f, 0.85f); // a shadow keeps it readable over the map
-                CoopLook.Fit(new Rect(r.x + 1, r.y + 1, r.width, r.height), s.Name, style);
-                style.normal.textColor = new Color(rgb[0], rgb[1], rgb[2], 1f);
-                CoopLook.Fit(r, s.Name, style);
+                _size = size;
+                _style = new GUIStyle(CoopLook.Label) { alignment = TextAnchor.LowerCenter, fontSize = size, wordWrap = false };
+            }
+            foreach (var kv in Shown)
+            {
+                Rect at = kv.Value.Where;
+                if (at.width < 8) continue;
+                string text = PlayerIntents.LabelFor(combat, kv.Key.DisplayedActor, out string owner);
+                if (text == null) continue;
+                var r = new Rect(at.x, at.y - size - 3, at.width, size + 2);
+                float[] rgb = CoopRules.Rgb(CoopMenu.ColourOf(owner, Math.Max(0, MechOwnership.PlayerOf(combat, kv.Key.DisplayedActor) - 1)));
+                _style.normal.textColor = new Color(0f, 0f, 0f, 0.8f); // a shadow keeps it readable over the map
+                CoopLook.Fit(new Rect(r.x + 1, r.y + 1, r.width, r.height), text, _style);
+                _style.normal.textColor = new Color(rgb[0], rgb[1], rgb[2], 1f);
+                CoopLook.Fit(r, text, _style);
             }
         }
     }
@@ -166,9 +176,9 @@ namespace Mods.BattletechUCU.Coop.Patches
                     }).ToArray();
                 int c = CoopMenu.ColourOf(owner, Math.Max(0, MechOwnership.PlayerOf(combat, __instance.DisplayedActor) - 1));
                 color.SetValue(frame, _colours[c], null);
-                // The player's name beneath the portrait, in their colour (owner, 2026-12-12, MOD7-T60).
+                // Where the portrait is, for its player's intent above it (MOD7-T71).
                 if ((frame as Component)?.transform is RectTransform rt && rt.gameObject.activeInHierarchy)
-                    PortraitNames.Note(__instance, CornerButton.ScreenRect(rt), CoopMenu.NameOf(owner), c);
+                    PortraitNames.Note(__instance, CornerButton.ScreenRect(rt));
             }
             catch (Exception e)
             {

@@ -67,3 +67,34 @@ public class CornerButtonTests
         Assert.That(CoopRules.ShownTab("OPTIONS", CoopRules.MenuTabs(false, true)), Is.EqualTo("OPTIONS"));
     }
 }
+
+/// <summary>What each player is preparing, over their portraits (MOD7-T71).</summary>
+public class IntentTests
+{
+    [TestCase("SelectionStateMove", "Preparing to Move")]
+    [TestCase("SelectionStateSprint", "Preparing to Sprint")]
+    [TestCase("SelectionStateJump", "Preparing to Jump")]
+    [TestCase("SelectionStateFire", "Preparing to Fire")]
+    [TestCase("SelectionStateDoneWithMech", "Bracing")]
+    [TestCase("SelectionStateNoActionAvailable", null)]
+    [TestCase(null, null)]
+    public void ASelectionStateNamesItsPlan(string state, string text) => Assert.That(CoopRules.IntentText(state), Is.EqualTo(text));
+
+    [Test]
+    public void AnIntentRoundTripsAndAClearIsEmpty()
+    {
+        Assert.That(CoopRules.DecodeIntent(CoopRules.EncodeIntent("p2", "guid-1", "Bracing")), Is.EqualTo(new[] { "p2", "guid-1", "Bracing" }));
+        Assert.That(CoopRules.DecodeIntent(CoopRules.EncodeIntent("p2", "guid-1", "")), Is.EqualTo(new[] { "p2", "guid-1", "" }));
+    }
+
+    [Test]
+    public void AMalformedIntentIsRefused()
+    {
+        Assert.That(CoopRules.EncodeIntent("p|2", "g", "x"), Is.Null);
+        Assert.That(CoopRules.EncodeIntent("", "g", "x"), Is.Null);
+        Assert.That(CoopRules.DecodeIntent("ccoop|intent|a|b"), Is.Null);
+        Assert.That(CoopRules.DecodeIntent("ccoop|intent|a|b|c|d"), Is.Null);
+        Assert.That(CoopRules.DecodeIntent("ccoop|plan|x"), Is.Null);
+        Assert.That(CoopRules.DecodeIntent(null), Is.Null);
+    }
+}

@@ -6,6 +6,7 @@ using System.Reflection;
 using BattleTech;
 using BattleTech.Network;
 using BattleTech.Network.Server;
+using BattleTech.Network.Server.Sessions;
 using BattleTech.Save.Core;
 using HarmonyLib;
 using Steamworks;
@@ -39,7 +40,8 @@ namespace Mods.BattletechUCU.Coop.Patches
         static float _at;
         static bool _lobbyBroken, _rejoinBroken;
         static readonly Dictionary<string, float> RejoinSince = new Dictionary<string, float>();
-        static readonly HashSet<string> RejoinTold = new HashSet<string>();
+        static readonly Dictionary<string, float> RejoinTold = new Dictionary<string, float>(); // id -> when last told
+        static readonly System.Collections.Concurrent.ConcurrentQueue<string> JoiningInbox = new System.Collections.Concurrent.ConcurrentQueue<string>();
 
         /// <summary>Every frame on the main thread (Invite.Tick).</summary>
         internal static void Tick(GameInstance game)
@@ -91,10 +93,15 @@ namespace Mods.BattletechUCU.Coop.Patches
             CampaignSessionHost host = CampaignSessionHost.Active;
             if (host == null || game?.Combat == null) { RejoinSince.Clear(); RejoinTold.Clear(); return names; }
             var ids = new List<string>();
+            var queued = new List<string>(); // waiting for the turn boundary; the rest have the battle and are loading
             foreach (FieldInfo f in new[] { RejoinQueue, RejoinWaiting })
                 if (f?.GetValue(host) is IList list)
                     foreach (object entry in list)
-                        if (AccessTools.Field(entry.GetType(), "Player")?.GetValue(entry) is string id && !ids.Contains(id)) ids.Add(id);
+                        if (AccessTools.Field(entry.GetType(), "Player")?.GetValue(entry) is string id && !ids.Contains(id))
+                        {
+                            ids.Add(id);
+                            if (f == RejoinQueue) queued.Add(id);
+                        }
             foreach (string id in new List<string>(RejoinSince.Keys))
                 if (!ids.Contains(id)) { RejoinSince.Remove(id); RejoinTold.Remove(id); }
             foreach (string id in ids)
@@ -102,20 +109,48 @@ namespace Mods.BattletechUCU.Coop.Patches
                 string name = CoopMenu.NameOf(id);
                 names.Add(name);
                 if (!RejoinSince.ContainsKey(id)) RejoinSince[id] = Time.unscaledTime;
-                if (Time.unscaledTime - RejoinSince[id] > 3f && RejoinTold.Add(id))
+                // UCU sends a joiner the battle only when the Mech acting now ends its turn (NOTES: MOD7-T58), so every player
+                // is told, over that Mech, every 15 s while they wait (MOD7-T70: the acting player may be a guest).
+                bool due = !RejoinTold.TryGetValue(id, out float told) || Time.unscaledTime - told > 15f;
+                if (queued.Contains(id) && Time.unscaledTime - RejoinSince[id] > 3f && due)
                 {
+                    RejoinTold[id] = Time.unscaledTime;
                     Log.Info("rejoin waits on a turn boundary: " + name);
-                    // On screen too, the LOG being off by default (owner, 2026-12-12, MOD7-T57): over the host's first Mech.
-                    try
-                    {
-                        AbstractActor mine = game.Combat.LocalPlayerTeam?.units?.FirstOrDefault(u => u != null && !u.IsDead);
-                        if (mine != null) MechOwnership.Tell(game.Combat, mine, CoopRules.RejoiningText(name));
-                    }
-                    catch (Exception e) { Log.Error("could not show the joining notice", e); }
+                    ShowJoining(game.Combat, name);
+                    string payload = CoopRules.EncodeJoining(name);
+                    foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host)) CoopSync.Send(s, payload);
                 }
             }
             if (ids.Count > 0) LogRejoinGates(host, game.Combat);
             return names;
+        }
+
+        /// <summary>Guest (any thread): the host says a player is waiting for the acting Mech's turn to end.</summary>
+        internal static bool ReceiveJoining(string payload)
+        {
+            string name = CoopRules.DecodeJoining(payload);
+            if (name == null) return false;
+            JoiningInbox.Enqueue(name);
+            return true;
+        }
+
+        /// <summary>Every frame: shows the host's joining notices (guest).</summary>
+        internal static void TickJoining(GameInstance game)
+        {
+            while (JoiningInbox.TryDequeue(out string name))
+                if (game?.Combat != null) ShowJoining(game.Combat, name);
+        }
+
+        /// <summary>The notice over the Mech acting now (the one whose turn the joiner waits for), else over this player's first Mech.</summary>
+        static void ShowJoining(CombatGameState combat, string name)
+        {
+            try
+            {
+                AbstractActor acting = combat.AllActors?.FirstOrDefault(a => a != null && !a.IsDead && a.HasBegunActivation && !a.HasActivatedThisRound)
+                                       ?? combat.LocalPlayerTeam?.units?.FirstOrDefault(u => u != null && !u.IsDead);
+                if (acting != null) MechOwnership.Tell(combat, acting, CoopRules.RejoiningText(name));
+            }
+            catch (Exception e) { Log.Error("could not show the joining notice", e); }
         }
 
         static float _gatesLogged = -10f;

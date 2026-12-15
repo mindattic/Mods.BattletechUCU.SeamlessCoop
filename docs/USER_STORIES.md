@@ -91,4 +91,4 @@ _Nothing recorded yet._
 | MOD7-T68 | 2026-12-15 | fix | closed | PLAYERS and the cog sit to the left of the game's own upper-right button, same size and transparency as it, always visible (no more hidden corner icons) | 21e8760 |
 | MOD7-T69 | 2026-12-15 | chore | open | Once the battle log is gone and the corner is one button: hunt bugs and missed edge cases across the co-op code | — |
 | MOD7-T70 | 2026-12-15 | fix | open | A friend joining mid-battle has to wait for the other players to finish their turn before they get in: find why and fix it | — |
-| MOD7-T71 | 2026-12-15 | feature | open | In battle each player's chosen action (Preparing to Move, Preparing to Fire, Preparing to Jump, Bracing...) shows as a tiny label above their Mech's pilot portrait instead of their name, and each player's selection ring takes their seat colour | — |
+| MOD7-T71 | 2026-12-15 | feature | closed | In battle each player's chosen action (Preparing to Move, Preparing to Fire, Preparing to Jump, Bracing...) shows as a tiny label above their Mech's pilot portrait instead of their name, and each player's selection ring takes their seat colour | 963f94d |

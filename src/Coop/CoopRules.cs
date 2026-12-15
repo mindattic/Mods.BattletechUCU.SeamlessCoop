@@ -43,7 +43,19 @@ namespace Mods.BattletechUCU.Coop
 
         public static string RejoiningLine(string name) => name + " · joining: comes in when a Mech's turn ends"; // MOD7-T57: say what it waits on
 
-        public static string RejoiningText(string name) => name + " is rejoining: finish this Mech's turn and they come in.";
+        public static string RejoiningText(string name) => name + " is joining: finish this Mech's turn and they come in.";
+
+        /// <summary>The host tells every guest a player waits for the acting Mech's turn to end (MOD7-T70): "ccoop|joining|name".</summary>
+        public static string EncodeJoining(string name) => SyncPrefix + "joining|" + (name ?? "").Replace("|", "/");
+
+        /// <summary>Reads EncodeJoining: the name, or null.</summary>
+        public static string DecodeJoining(string payload)
+        {
+            const string head = SyncPrefix + "joining|";
+            if (payload == null || !payload.StartsWith(head, StringComparison.Ordinal)) return null;
+            string name = payload.Substring(head.Length);
+            return name.Length == 0 || name.Length > 64 ? null : name;
+        }
 
         public static string AddressCopiedText(string steamId) => "Your address (Steam id " + steamId + ") is copied: a friend types it into DIRECT ADDRESS.";
 

@@ -39,6 +39,9 @@ public class WaitingRoomTests
         Assert.That(CoopRules.GuestWaitingLine("Hawke"), Is.EqualTo("Waiting for Hawke to load a save"));
         Assert.That(CoopRules.GuestWaitingLine(null), Is.EqualTo("Waiting for the host to load a save"));
         Assert.That(CoopRules.RejoiningText("Ana"), Does.Contain("finish this Mech's turn"));
+        Assert.That(CoopRules.DecodeJoining(CoopRules.EncodeJoining("Ana")), Is.EqualTo("Ana"), "every player is told (MOD7-T70)");
+        Assert.That(CoopRules.DecodeJoining(CoopRules.EncodeJoining("")), Is.Null);
+        Assert.That(CoopRules.DecodeJoining("ccoop|plan|x"), Is.Null);
         Assert.That(CoopRules.AddressCopiedText("765"), Does.Contain("DIRECT ADDRESS"));
     }
 

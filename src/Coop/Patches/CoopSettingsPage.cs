@@ -1,135 +1,151 @@
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using BattleTech;
-using BattleTech.Network;
-using BattleTech.Network.Server;
 using UnityEngine;
 
-using Mods.BattletechUCU.Coop.BattleLog;
 using Mods.BattletechUCU.Shared;
 
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// The mod's settings, the SEAMLESS COOP screen's page (owner, 2026-12-12: "all settings properly organized in one
-    /// simple screen"): OPEN MANUAL; TEXT SIZE; SKIP INTROS; and for the host the CHEATS,
-    /// three a row, one click each: REPAIR ALL on the ship; KILL ON HIT (a switch), WIN MISSION and RESTOCK ALL AMMO in
-    /// battle. Kept in PlayerPrefs at once (no SAVE needed). Drawn by SeamlessCoopScreen.
-    /// To add a switch: a Check("NAME", value, toggle) row under its Title. To add a cheat: an entry in the `cheats` list
-    /// (see the README's "Extending the mod").
+    /// The OPTIONS and CHEATS tabs of SEAMLESS COOP (SeamlessCoopScreen). OPTIONS: OPEN MANUAL, TEXT SIZE, SKIP INTROS, SKIP
+    /// MANUAL; kept in PlayerPrefs at once. CHEATS (the host's, on the ship or in battle), three a row, one click each:
+    /// REPAIR ALL on the ship; KILL ON HIT (a switch), WIN MISSION and RESTOCK ALL AMMO in battle.
     /// </summary>
     internal static class CoopSettingsPage
     {
-        static float _setScroll, _setTotal;
-        static GUIStyle _infoTitle, _infoText;
-        static int _infoFont;
+        static float _scroll, _total;
+        static GUIStyle _section, _label, _chip;
+        static int _styledFont;
 
-        /// <summary>Draws the page into area (screen pixels), at font size font.</summary>
-        internal static void Draw(Rect area, int font, Event e)
+        static void Style(int font)
         {
-            if (_infoText == null || _infoFont != font) { _infoFont = font; _infoText = null; }
-            if (_infoText == null)
-            {
-                _infoText = new GUIStyle { font = GameLook.Font, fontSize = Mathf.RoundToInt(font * 0.9f), wordWrap = true, richText = true, alignment = TextAnchor.UpperLeft, normal = { textColor = GameLook.Text } };
-                _infoTitle = new GUIStyle(_infoText) { fontStyle = FontStyle.Bold, normal = { textColor = CoopLook.Amber } };
-            }
-            var chip = new GUIStyle(_infoText) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
-            var label = new GUIStyle(_infoText) { alignment = TextAnchor.MiddleLeft, wordWrap = false };
+            if (_label != null && _styledFont == font) return;
+            _styledFont = font;
+            _label = new GUIStyle { font = GameLook.Font, fontSize = Mathf.RoundToInt(font * 0.9f), alignment = TextAnchor.MiddleLeft, normal = { textColor = GameLook.Text } };
+            _section = new GUIStyle(_label) { fontStyle = FontStyle.Bold, normal = { textColor = CoopLook.Amber } };
+            _chip = new GUIStyle(_label) { alignment = TextAnchor.MiddleCenter };
+        }
+
+        static bool Clicked(Event e, Rect r) => e.type == EventType.MouseDown && e.button == 0 && r.Contains(e.mousePosition);
+
+        /// <summary>A framed chip; lit (gold, dark text) when on.</summary>
+        static void Chip(Rect r, string text, bool on, bool hot = false)
+        {
+            bool over = r.Contains(Event.current.mousePosition);
+            GameLook.Box(r, on ? CoopLook.Amber : new Color(0, 0, 0, over ? 0.5f : 0.3f));
+            GameLook.Outline(r, on || over ? CoopLook.Frame : hot ? CoopLook.Amber : GameLook.Line, 1);
+            _chip.normal.textColor = on ? CoopLook.Dark : hot ? CoopLook.Amber : GameLook.Text;
+            CoopLook.Fit(new Rect(r.x + 4, r.y, r.width - 8, r.height), text, _chip);
+        }
+
+        internal static void DrawOptions(Rect area, int font, Event e)
+        {
+            Style(font);
             if (e.type == EventType.ScrollWheel && area.Contains(e.mousePosition))
             {
-                _setScroll = Mathf.Clamp(_setScroll + e.delta.y * font * 1.2f, 0, Mathf.Max(0, _setTotal - area.height));
+                _scroll = Mathf.Clamp(_scroll + e.delta.y * font * 1.2f, 0, Mathf.Max(0, _total - area.height));
                 e.Use();
             }
-            var inner = new Rect(area.x + 10, area.y + 6, area.width - 20, area.height - 10);
-            if (inner.width < 60 || inner.height <= 0) return;
-            float rowH = Mathf.Ceil(font * 1.7f), labelW = Mathf.Min(inner.width * 0.42f, font * 12f);
-            GUI.BeginGroup(inner);
-            float y = -_setScroll;
-
-            void Title(string t) { GUI.Label(new Rect(0, y, inner.width, rowH), t, _infoTitle); y += rowH; }
-            // One row: a label, then chips side by side; the chosen one lit. Click a chip to choose it.
-            void Chips(string name, string[] options, int chosen, Action<int> pick)
+            if (area.width < 60 || area.height <= 0) return;
+            float rowH = Mathf.Ceil(font * 1.9f), labelW = Mathf.Min(area.width * 0.42f, font * 12f);
+            GUI.BeginGroup(area);
+            float y = -_scroll;
+            void Section(string t)
             {
-                GUI.Label(new Rect(0, y, labelW, rowH), name, label);
-                float x = labelW, w = Mathf.Max(font * 2.6f, (inner.width - labelW) / Mathf.Max(1, options.Length) - 4);
-                for (int i = 0; i < options.Length; i++)
-                {
-                    var r = new Rect(x, y + 2, w, rowH - 4);
-                    bool on = i == chosen;
-                    GameLook.Box(r, on ? new Color(CoopLook.Amber.r, CoopLook.Amber.g, CoopLook.Amber.b, 0.9f) : new Color(0, 0, 0, 0.3f));
-                    GameLook.Outline(r, on ? Color.white : GameLook.Line, 1);
-                    chip.normal.textColor = on ? Color.black : GameLook.Text;
-                    GUI.Label(r, options[i], chip);
-                    if (e.type == EventType.MouseDown && e.button == 0 && r.Contains(e.mousePosition)) { int k = i; pick(k); e.Use(); }
-                    x += w + 4;
-                }
-                y += rowH;
+                GUI.Label(new Rect(0, y, area.width, rowH), t, _section);
+                GameLook.Box(new Rect(0, y + rowH - 2, area.width, 1), CoopLook.Line);
+                y += rowH + font * 0.3f;
             }
             void Check(string name, bool on, Action flip)
             {
+                var row = new Rect(0, y, labelW + rowH, rowH);
                 var box = new Rect(labelW, y + rowH * 0.2f, rowH * 0.6f, rowH * 0.6f);
-                GUI.Label(new Rect(0, y, labelW, rowH), name, label);
+                GUI.Label(new Rect(0, y, labelW, rowH), name, _label);
                 GameLook.Box(box, on ? CoopLook.Amber : new Color(0, 0, 0, 0.3f));
-                GameLook.Outline(box, on ? Color.white : GameLook.Line, 1);
-                if (e.type == EventType.MouseDown && e.button == 0 && new Rect(0, y, labelW + box.width + 8, rowH).Contains(e.mousePosition)) { flip(); e.Use(); }
+                GameLook.Outline(box, on ? CoopLook.Frame : GameLook.Line, 1);
+                if (Clicked(e, row)) { e.Use(); flip(); }
                 y += rowH;
             }
 
-            Title("MANUAL");
+            Section("MANUAL");
+            GUI.Label(new Rect(0, y, labelW, rowH), "HOW CO-OP WORKS", _label);
+            var open = new Rect(labelW, y + 3, Mathf.Min(font * 10f, area.width - labelW), rowH - 6);
+            Chip(open, "OPEN MANUAL", false);
+            if (Clicked(e, open)) { e.Use(); SeamlessCoopScreen.Close(); CoopManual.Show(); } // a game popup: it would open under this window
+            y += rowH + font * 0.6f;
+
+            Section("DISPLAY");
+            GUI.Label(new Rect(0, y, labelW, rowH), "TEXT SIZE", _label);
+            int[] sizes = CoopRules.TextSizeSteps;
+            int chosen = CoopRules.NearestTextSizeStep(PanelOptions.TextSize);
+            float cw = Mathf.Max(font * 3f, (area.width - labelW) / sizes.Length - 4);
+            for (int i = 0; i < sizes.Length; i++)
             {
-                var r = new Rect(labelW, y + 2, Mathf.Max(font * 9f, inner.width - labelW), rowH - 4);
-                GUI.Label(new Rect(0, y, labelW, rowH), "HOW CO-OP WORKS", label);
-                GameLook.Box(r, new Color(0, 0, 0, 0.3f));
-                GameLook.Outline(r, GameLook.Line, 1);
-                chip.normal.textColor = GameLook.Text;
-                GUI.Label(r, "OPEN MANUAL", chip);
-                if (e.type == EventType.MouseDown && e.button == 0 && r.Contains(e.mousePosition)) { e.Use(); SeamlessCoopScreen.Close(); CoopManual.Show(); } // the MANUAL is a game popup: under this window it was hidden
-                y += rowH * 1.4f;
+                var r = new Rect(labelW + i * (cw + 4), y + 3, cw, rowH - 6);
+                Chip(r, sizes[i] + "%", i == chosen);
+                if (Clicked(e, r)) { e.Use(); PanelOptions.TextSize = sizes[i]; }
             }
-            Title("WINDOWS");
-            var sizes = CoopRules.TextSizeSteps;
-            Chips("TEXT SIZE", sizes.Select(p => p + "%").ToArray(), CoopRules.NearestTextSizeStep(PanelOptions.TextSize), i => PanelOptions.TextSize = sizes[i]);
-            y += rowH * 0.4f;
-            Title("GAME");
+            y += rowH + font * 0.6f;
+
+            Section("GAME");
             Check("SKIP INTROS", SkipIntros.On, () => SkipIntros.On = !SkipIntros.On);
             Check("SKIP MANUAL", SkipManual.On, () => SkipManual.On = !SkipManual.On);
-
-            // The host's escape hatches (moved here from the COOP window, owner 2026-12-12). One click runs each.
-            GameInstance game = UnityGameInstance.BattleTechGame;
-            bool host = CampaignSessionHost.Active != null || !CampaignPermissions.IsClient;
-            if (host && (game?.Combat != null || game?.Simulation != null))
-            {
-                y += rowH * 0.4f;
-                Title("CHEATS (HOST)");
-                // Three a row, a gap between, one click runs it (owner, 2026-12-12: "fixed to 3 per row with buffer between,
-                // and single click is enough"). The window closes first, so the result shows on the game's screen.
-                var cheats = new System.Collections.Generic.List<(string name, Action run)>();
-                if (game.Combat != null)
-                {
-                    cheats.Add(("KILL ON HIT", () => KillOnHit.Toggle(game.Combat)));
-                    cheats.Add(("WIN MISSION", () => WinMission.Win(game.Combat, "SEAMLESS COOP")));
-                    cheats.Add(("RESTOCK ALL AMMO", () => RestockAmmo.Run(game.Combat)));
-                }
-                else cheats.Add(("REPAIR ALL", RepairAll.Run));
-                float gap = font * 0.8f, bw = (inner.width - 2 * gap) / 3f, bh = rowH - 4;
-                for (int i = 0; i < cheats.Count; i++)
-                {
-                    var (name, run) = cheats[i];
-                    var r = new Rect((i % 3) * (bw + gap), y + 2 + (i / 3) * (rowH + gap * 0.5f), bw, bh);
-                    bool armed = name == "KILL ON HIT" && KillOnHit.On; // a switch: amber and ON while on
-                    bool over = r.Contains(e.mousePosition);
-                    GameLook.Box(r, new Color(0, 0, 0, over ? 0.5f : 0.3f));
-                    GameLook.Outline(r, armed ? CoopLook.Amber : over ? Color.white : GameLook.Line, 1);
-                    chip.normal.textColor = armed ? CoopLook.Amber : GameLook.Text;
-                    GUI.Label(r, name == "KILL ON HIT" ? name + (armed ? ": ON" : ": OFF") : name, chip);
-                    if (e.type == EventType.MouseDown && e.button == 0 && over) { e.Use(); if (name != "KILL ON HIT") SeamlessCoopScreen.Close(); run(); }
-                }
-                y += ((cheats.Count + 2) / 3) * (rowH + gap * 0.5f);
-            }
             GUI.EndGroup();
-            _setTotal = y + _setScroll + 6;
-
+            _total = y + _scroll;
         }
 
+        internal static void DrawCheats(Rect area, int font, Event e)
+        {
+            Style(font);
+            GameInstance game = UnityGameInstance.BattleTechGame;
+            if (game == null || area.width < 60) return;
+            var cheats = new List<(string name, bool on, bool keepOpen, Action run)>();
+            if (game.Combat != null)
+            {
+                CombatGameState combat = game.Combat;
+                cheats.Add(("KILL ON HIT: " + (KillOnHit.On ? "ON" : "OFF"), KillOnHit.On, true, () => KillOnHit.Toggle(combat)));
+                cheats.Add(("WIN MISSION", false, false, () => WinMission.Win(combat, "SEAMLESS COOP")));
+                cheats.Add(("RESTOCK ALL AMMO", false, false, () => RestockAmmo.Run(combat)));
+            }
+            else if (game.Simulation != null) cheats.Add(("REPAIR ALL", false, false, RepairAll.Run));
+            float rowH = Mathf.Ceil(font * 1.9f), gap = font * 0.8f, bw = (area.width - 2 * gap) / 3f;
+            GUI.Label(new Rect(area.x, area.y, area.width, rowH), "HOST ONLY", _section);
+            GameLook.Box(new Rect(area.x, area.y + rowH - 2, area.width, 1), CoopLook.Line);
+            float top = area.y + rowH + font * 0.6f;
+            for (int i = 0; i < cheats.Count; i++)
+            {
+                var (name, on, keepOpen, run) = cheats[i];
+                var r = new Rect(area.x + (i % 3) * (bw + gap), top + (i / 3) * (rowH + gap * 0.5f), bw, rowH - 4);
+                Chip(r, name, false, on);
+                if (!Clicked(e, r)) continue;
+                e.Use();
+                if (!keepOpen) SeamlessCoopScreen.Close(); // the result shows on the game's screen
+                run();
+            }
+        }
+    }
+
+    /// <summary>PARTY's TEXT SIZE (OPTIONS), in percent of the game's, kept in PlayerPrefs.</summary>
+    internal static class PanelOptions
+    {
+        const string SizePref = "Mods.BattletechUCU.Coop.PanelTextSize";
+
+        internal static int TextSize
+        {
+            get
+            {
+                try { if (PlayerPrefs.HasKey(SizePref)) return Mathf.Clamp(PlayerPrefs.GetInt(SizePref), 50, 200); }
+                catch (Exception e) { Log.Error("could not read the text size", e); }
+                return 100;
+            }
+            set
+            {
+                try { PlayerPrefs.SetInt(SizePref, Mathf.Clamp(value, 50, 200)); PlayerPrefs.Save(); }
+                catch (Exception e) { Log.Error("could not save the text size", e); }
+            }
+        }
+
+        internal static float TextScale => TextSize / 100f;
     }
 }

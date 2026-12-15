@@ -39,7 +39,6 @@ namespace Mods.BattletechUCU.Coop.Patches
                 Hook(combat);
                 On = !On;
                 SendState();
-                BattleLog.Feed.Post(On ? "Cheat: KILL ON HIT is on: every enemy hit dies." : "Cheat: KILL ON HIT is off.");
                 Log.Info("kill on hit " + (On ? "on" : "off"));
             }
             catch (Exception e) { Log.Error("could not switch KILL ON HIT", e); }
@@ -168,7 +167,6 @@ namespace Mods.BattletechUCU.Coop.Patches
                 int n = Restock(combat);
                 CampaignSessionHost host = CampaignSessionHost.Active;
                 if (host != null) foreach (var s in FixedLanceSplitPatch.Clients(host)) CoopSync.Send(s, Message);
-                BattleLog.Feed.Post("Cheat: all ammo restocked.");
                 Log.Info("restock all ammo: " + n + " bin(s) and weapon(s) filled");
                 return true;
             }

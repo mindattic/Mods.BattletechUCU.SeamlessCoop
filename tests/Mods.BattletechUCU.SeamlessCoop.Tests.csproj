@@ -17,7 +17,6 @@
   <ItemGroup>
     <Compile Include="..\src\Coop\LanceSplit.cs" Link="LanceSplit.cs" />
     <Compile Include="..\src\Coop\CoopRules.cs" Link="CoopRules.cs" />
-    <Compile Include="..\src\Coop\BattleLog\LogRules.cs" Link="BattleLog\LogRules.cs" />
     <Compile Include="$(SharedRepo)\src\Common\SettingsReader.cs" Link="Common\SettingsReader.cs" />
     <Compile Include="$(SharedRepo)\src\Common\ModNewsText.cs" Link="Common\ModNewsText.cs" />
     <Compile Include="$(SharedRepo)\src\Common\ShopAmmoRules.cs" Link="Common\ShopAmmoRules.cs" />

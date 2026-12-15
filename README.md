@@ -4,7 +4,7 @@
 
 **Campaign and Career co-op for up to four players** in [BATTLETECH UCU](https://github.com/BATTLETECH-Unofficial-Community-Update/BattleTech-UCU), played with the game's own saves. The host starts the game, up to three friends join from Steam, each player controls the lance slots the host gives them, and **the team stays together** through every load, mission and trip to the main menu.
 
-Part of the **BattletechUCU** mods. SeamlessCoop is all of the co-op in one mod: **Campaign** and **Career** co-op (it replaces CampaignCoop, CareerCoop and SkirmishCoop). **Skirmish is left exactly as UCU has it.** A **battle log** (merged in from the old BattleLog mod) reports every shot, hit chance, location, damage and move with each player's name and colour, and **ENTER** chats with the party. The co-op code is this repo's (`src\Coop`); [BattletechUCU Shared](https://github.com/mindattic/Mods.BattletechUCU.Shared) supplies the build and the common code every BattletechUCU mod compiles in.
+Part of the **BattletechUCU** mods. SeamlessCoop is all of the co-op in one mod: **Campaign** and **Career** co-op (it replaces CampaignCoop, CareerCoop and SkirmishCoop). **Skirmish is left exactly as UCU has it.** UCU's own chat stays the party's chat. The co-op code is this repo's (`src\Coop`); [BattletechUCU Shared](https://github.com/mindattic/Mods.BattletechUCU.Shared) supplies the build and the common code every BattletechUCU mod compiles in.
 
 Requires BATTLETECH UCU installed with **Mod support** ticked (ModTek). On the launcher's **Mod pack** step choose **No mod pack: play UCU as it is**: nothing there needs setting for this mod. **Every player has the same Mods folder**, the same mods at the same version: anything that adds game data (Mechs, gear, hardpoints, such as the CAB model packs) must match, or UCU refuses the join with "WRONG GAME VERSION OR CONTENT" (see [Problems](#problems)).
 
@@ -37,32 +37,35 @@ Players are numbered by when they first joined: **P1 is the host (blue), then P2
 
 ## On screen
 
-On the ship and in missions; at the main menu only the hidden corner icons, so a party can form there (the rest of the main menu is the game's own):
+One always-visible button sits in the upper-right corner: on the ship, in missions and at the main menu (so a party can form there; the rest of the main menu is the game's own). It is a copy of the game's smallest corner button (in battle the retreat and menu buttons, on the ship the menu button), placed just left of that row, same size, transparency and hover look, with the mod's own icon: a hexagon ring with four diamond pips, a lance of four. Where the game has no button in the corner (main menu) it is drawn in the corner itself. It is never drawn over a loading screen.
 
-- **The LOG** (off until the chat icon turns it on): lower left to start, see-through, no title bar; point at it for its handles: the grip in its top-left corner moves it, the X top right turns it off (the chat icon turns it back on), an edge or corner sizes it. Everything that happens, newest at the bottom: shots with hit chance, location and damage, moves, crits, destroyed parts, injuries, rounds, who joined, who controls what, and chat, each player's Mechs in their colour. **ENTER** opens a line to write to the party (ENTER sends, ESC closes); alone, nobody hears you. It is the only chat: the game's own chat boxes are off. Older lines fade at the top; point at it and use the mouse wheel to scroll back.
-- **Upper right, side by side: the chat icon (the LOG on and off), the players icon (PLAYERS, the party) and the cog (SEAMLESS COOP)**, hidden until the mouse is in their 64x20 px corner (in battle just below the game's retreat and menu buttons, so reaching them doesn't scroll the camera). PLAYERS opens in a window in the middle of the screen, like the settings; click the icon again, CLOSE or ESC to close it. The players here in their colours with their Steam ids, and who is rejoining. **In battle**, under each player, the lance slots **M1-M4** they control: the host drags a slot onto a player to hand the Mech over (a line in their colour shows where it lands). **STEAM INVITE** and **YOUR ADDRESS** (copies your Steam id for a friend's Direct Address); the host can KICK a friend.
-- **SEAMLESS COOP, the settings** (the cog): OPEN MANUAL, text size, SKIP INTROS and SKIP MANUAL; and, for the host, **CHEATS**: **REPAIR ALL** on the ship, **KILL ON HIT** (a switch: while on, every enemy a players' Mech hits loses its head and its pilot), **WIN MISSION** and **RESTOCK ALL AMMO** in battle, three a row, one click each; every player's game follows.
+It opens **SEAMLESS COOP**, one window in the middle of the screen laid out like the game's Settings: title and CLOSE on top, tabs down the left. The button, CLOSE or ESC closes it.
+
+- **PARTY:** the players in their colours with their Steam ids, and who is rejoining. **In battle**, under each player, the lance slots **M1-M4** they control: the host drags a slot onto a player to hand the Mech over (a line in their colour shows where it lands). **STEAM INVITE** and **YOUR ADDRESS** (copies your Steam id for a friend's Direct Address); the host can KICK a friend and STOP WAITING.
+- **OPTIONS:** OPEN MANUAL, TEXT SIZE, SKIP INTROS and SKIP MANUAL.
+- **CHEATS** (host only): **REPAIR ALL** on the ship; in battle **KILL ON HIT** (a switch: while on, every enemy a players' Mech hits loses its head and its pilot), **WIN MISSION** and **RESTOCK ALL AMMO**. Every player's game follows.
+
 
 The **MANUAL** explains it all: OPEN MANUAL in SEAMLESS COOP (BACK / NEXT / CLOSE); every page is titled "Seamless Coop v2.4.8-5B". With SKIP MANUAL off it also opens at the main menu each time the game begins (on by default for now).
 
 ## Play
 
 1. **Host:** load any Campaign or Career save (ship or battle). Hosting starts by itself. Steam must be running.
-2. **Invite:** STEAM INVITE in PLAYERS, or in Steam right-click a friend → **Invite to Game**: on the ship or in battle. They're let in automatically, at any time, even mid-battle. A Steam invite goes through Steam's relay: no port forwarding or VPN. A friend without a Steam invite uses UCU's own CAMPAIGN → MULTIPLAYER → Direct Address with the Steam id from YOUR ADDRESS.
-3. **Who controls which Mech:** only PLAYERS decides; who picked or fitted the Mechs doesn't matter. The lance has slots M1-M4, and whatever Mech is fielded in a slot is played by that slot's player. They're dealt by how many players the party has, again when a new player takes a seat (a drop and rejoin keeps everything as the host set it): alone you have all four; two players P1 M1-M2, P2 M3-M4; three P1 M1-M2, P2 M3, P3 M4; four one each (`SplitByPlayers`). The host changes it by dragging a slot in PLAYERS in battle; on the lance screen UCU's own OWNER button does the same. In battle a Mech changes hands between Mech turns. A player with no slots watches. Portrait borders show each Mech's player in their colour.
+2. **Invite:** STEAM INVITE in PARTY, or in Steam right-click a friend → **Invite to Game**: on the ship or in battle. They're let in automatically, at any time, even mid-battle. A Steam invite goes through Steam's relay: no port forwarding or VPN. A friend without a Steam invite uses UCU's own CAMPAIGN → MULTIPLAYER → Direct Address with the Steam id from YOUR ADDRESS.
+3. **Who controls which Mech:** only the PARTY tab decides; who picked or fitted the Mechs doesn't matter. The lance has slots M1-M4, and whatever Mech is fielded in a slot is played by that slot's player. They're dealt by how many players the party has, again when a new player takes a seat (a drop and rejoin keeps everything as the host set it): alone you have all four; two players P1 M1-M2, P2 M3-M4; three P1 M1-M2, P2 M3, P3 M4; four one each (`SplitByPlayers`). The host changes it by dragging a slot in PARTY in battle; on the lance screen UCU's own OWNER button does the same. In battle a Mech changes hands between Mech turns. A player with no slots watches. Portrait borders show each Mech's player in their colour.
 4. **The mission:** the host picks the contract and fills the lance. Each friend who controls a slot presses **READY** in their MISSION SETUP box (and can take it back); the host's button becomes **DEPLOY** once everyone is ready.
 5. **On the ship your friends have every screen** you have: Mech Bay and Mech Lab, Store, Barracks, Engineering, Star Map, contracts and events, and the Captain's Quarters (spending level, alliances, heraldry): they're given it all when they connect (`GuestFullAccess`). Their changes go through your game, so everyone's stays the same. UCU keeps two players from editing the same Mech (the second to open it sees it read-only) and from taking the same storage part. Everyone sees the conversations, videos and events; only the host picks answers.
 6. **Save as usual,** host or guest, on the ship or in battle, into your own save folder (`GuestCanSave`). The slot plan lasts until the game closes and is dealt again after a restart.
 
 ### No keys to learn
 
-Everything is done with the mouse; the one key is ENTER, for chat.
+Everything is done with the mouse (the game's own chat keeps its keys).
 
 ## Settings (`mod.json` → `Settings`)
 
 | Setting | Default | What it does |
 |---|---|---|
-| `FixedLanceSplit` | `true` | The lance screen's owners follow the slot plan in PLAYERS (a slot planned for someone who isn't here is the host's) |
+| `FixedLanceSplit` | `true` | The lance screen's owners follow the slot plan in PARTY (a slot planned for someone who isn't here is the host's) |
 | `SplitByPlayers` | `true` | When a new player takes a seat, the slots are dealt by how many players the party has |
 | `NewPlayersSpectate` | `true` | With `SplitByPlayers` off: a new player controls no slots until the host gives them one. `false`: the fixed split, host M1-M2 and friend M3-M4 |
 | `GuestsAlwaysReady` | `false` | Off: each friend with a slot toggles READY and the host's button becomes DEPLOY once all are ready. On: friends count as ready |
@@ -78,18 +81,16 @@ Everything is done with the mouse; the one key is ENTER, for chat.
 | `ShowCoopHelp` | `true` | A short co-op note at the start of each co-op battle |
 | `AutoHost` | `true` | Loading a save starts hosting, so Steam's Invite to Game works without the MULTIPLAYER panel |
 | `HideMultiplayerButton` | `true` | Hide UCU's MULTIPLAYER button in the Esc menu (the main menu is left as it is) |
-| `InviteFromMainMenu` | `true` | The party can form at the main menu: the corner icons are there too, the Steam lobby opens already, and an accepted invite waits until the host loads a save |
+| `InviteFromMainMenu` | `true` | The party can form at the main menu: the corner button is there too, the Steam lobby opens already, and an accepted invite waits until the host loads a save |
 | `AutoAcceptJoins` | `true` | Let in anyone who joins (banned players excepted) without approving them |
 | `WaitForHostSeconds` | `300` | Guest: how long to keep trying a host who hasn't loaded a save yet, or who dropped |
 | `AutoRejoin` | `true` | Guest: when the connection to a Steam host drops, rejoin by itself |
 | `HostedBattlesAreCoop` | `true` | Every battle launched while hosting can be joined mid-battle, even launched alone |
 | `GuestWatchesConversations` | `true` | Guests see conversations but only the host picks answers |
 | `GuestFullAccess` | `true` | Friends get every ship screen when they connect. Off = UCU's MULTIPLAYER checkboxes decide |
-| `ShowPlayersOverlay` | `true` | The corner icons and the PLAYERS window |
-| `ShowBattleLog` | `true` | The LOG (the chat icon turns it on and off) |
-| `LogMaxLines` | `50000` | How many lines the log keeps |
+| `ShowPlayersOverlay` | `true` | The corner button and the SEAMLESS COOP window |
 | `SkipIntros` | `true` | Skip the boot logos and opening video (UCU's own SkipIntro) |
-| `SkipManual` | `true` | The MANUAL popups don't open at the main menu (OPEN MANUAL still shows them); in battle the co-op help is a chat line instead of a popup |
+| `SkipManual` | `true` | The MANUAL popups don't open at the main menu (OPEN MANUAL still shows them); in battle the co-op help is a line in UCU's chat instead of a popup |
 
 ## Extending the mod
 
@@ -101,31 +102,30 @@ Read `NOTES.md` first (every UCU type, private field and method the mod touches,
 |---|---|
 | `src\Main.cs` | ModTek's entry point: `CoopCore.Start`. |
 | `src\Coop\CoopCore.cs` | Start-up (Harmony, settings, the patches), `ModSettings` (every `mod.json` setting with its default), `CoopModes`. |
-| `src\Coop\CoopRules.cs` | **Every decision and every text**, pure C# with no game types, so the tests can run it: the slot deal, seats, colours, the MANUAL (`InfoPages`, `ManualTitle`), the icons (RRGGBBAA rows), the host-to-guest message formats (`Encode*` / `Decode*`). |
+| `src\Coop\CoopRules.cs` | **Every decision and every text**, pure C# with no game types, so the tests can run it: the slot deal, seats, colours, the MANUAL (`InfoPages`, `ManualTitle`), the corner button's icon and placement (`CoopMarkCoverage`, `CornerRow`, `LeftOfRow`, `CornerFallback`) and the tabs (`MenuTabs`), the host-to-guest message formats (`Encode*` / `Decode*`). |
 | `src\Coop\LanceSplit.cs` | The slot plan: which seat controls lance slots M1-M4. |
 | `src\Coop\Patches\` | Harmony patches and the on-screen pieces. They only read and write game state and call `CoopRules`. |
-| `src\Coop\BattleLog\` | The LOG: `CombatFeed` (listens to the battle), `LogRules` (the wording), `LogWindow` (`LogPanel` the frame, `LogView` the lines), `Chat`. |
 | `tests\Coop\` | NUnit tests of the rules and texts. |
 | `tests\Game\` | Tests against UCU's own DLL: every patch target, parameter and private member exists (`PatchTargetTests`); the invite chain; the package. |
 
-On screen: `CornerMenu` draws the two corner icons (`CornerIcons` places and draws them); `SeamlessCoopScreen` is the one centred window with two pages, PLAYERS (`PlayersOverlay`) and SEAMLESS COOP (`CoopSettingsPage`); `LogPanel` is the log; `CoopManual` (`CoopHelpPatch.cs`) shows the MANUAL. Everything is drawn in the game's own look: `CoopLook` and Shared's `GameLook`, never `GUI.skin`.
+On screen: `CornerButton` draws the one corner button; `SeamlessCoopScreen` is the one centred window with the tabs PARTY (`PlayersOverlay`), OPTIONS and CHEATS (`CoopSettingsPage.DrawOptions` / `DrawCheats`); `CoopManual` (`CoopHelpPatch.cs`) shows the MANUAL. Everything is drawn in the game's own look: `CoopLook` and Shared's `GameLook`, never `GUI.skin`.
 
 ### Rules every change keeps
 
 - Decisions and texts go in `CoopRules` with a test; a patch only reads and writes game state.
 - Anything that changes a battle must happen on **every** player's game: each game plays the battle's orders out itself. The host does it and sends a `ccoop|` message; each guest does the same (see `KillOnHit`, `RestockAmmo`).
 - Nothing co-op goes into a save. State lives in memory (seats, slot plan) or in PlayerPrefs (window place, switches).
-- Mouse only; the one key is ENTER (and ESC) for chat. Say "Mech", never "'Mech". Labels stay short.
-- The main menu and the game's Settings stay the game's own; the mod's controls are the three hidden corner icons.
+- Mouse only. Say "Mech", never "'Mech". Labels stay short.
+- The main menu and the game's Settings stay the game's own; the mod's one control is the corner button.
 
 ### Recipes
 
 **A cheat** (host only, in SEAMLESS COOP > CHEATS):
 1. Write a static class in `src\Coop\Patches\` with `Run(CombatGameState)` (or a `Toggle` for a switch). Refuse unless `WinMission.Allowed(combat)` (co-op: host only).
 2. If it changes the battle: send a `ccoop|<name>|v1|...` message to every guest (`CoopSync.Send` over `FixedLanceSplitPatch.Clients`), add a `Receive(string)` to `CoopSync.Receive` (`SyncPatch.cs`) and apply it on the next frame from a `Tick` called in `Invite.Tick` (`InvitePatch.cs`). `KillOnHit.cs` holds both kinds.
-3. Add it to the `cheats` list in `CoopSettingsPage.Draw`: it lays out three a row by itself. Name it in the MANUAL's SETTINGS AND CHEATS page and in this README.
+3. Add it to the `cheats` list in `CoopSettingsPage.DrawCheats`: it lays out three a row by itself. Name it in the MANUAL's SETTINGS AND CHEATS page and in this README.
 
-**A setting** (`mod.json`): add a public field with its default to `ModSettings` (`CoopCore.cs`), the same key and value to `mod.json`'s `Settings`, and a row to the Settings table above. The package test fails if `mod.json` and the code disagree. A switch the player changes in game goes in SEAMLESS COOP instead: a `Check(...)` row in `CoopSettingsPage`, kept in PlayerPrefs.
+**A setting** (`mod.json`): add a public field with its default to `ModSettings` (`CoopCore.cs`), the same key and value to `mod.json`'s `Settings`, and a row to the Settings table above. The package test fails if `mod.json` and the code disagree. A switch the player changes in game goes in SEAMLESS COOP instead: a `Check(...)` row in `CoopSettingsPage.DrawOptions`, kept in PlayerPrefs.
 
 **A host-to-guest message:** an `Encode`/`Decode` pair in `CoopRules` starting with `CoopRules.SyncPrefix` and a version (`ccoop|plan|v1|...`), a round-trip test (`SyncMessageTests`), sending in `CoopSync`, receiving in `CoopSync.Receive`. A guest without the mod drops `ccoop|` messages, so they are always safe to send.
 
@@ -133,11 +133,9 @@ On screen: `CornerMenu` draws the two corner icons (`CornerIcons` places and dra
 
 **A MANUAL page:** add `("TITLE", text)` to `CoopRules.InfoPages` in play order, bullets with `b + "...\n"`, under 800 characters (`ModRulesTests`). Every page is titled `ManualTitle` (Seamless Coop v + the UCU release).
 
-**A button in PLAYERS:** in `PlayersOverlay.DrawTab`, a bool for when it shows beside `canInvite`/`canShare`, counted in `n`, drawn in the `inviteRow` block.
+**A button in PARTY:** in `PlayersOverlay.DrawTab`, a bool for when it shows beside `canInvite`/`canShare`, counted in `n`, drawn in the `inviteRow` block.
 
-**A kind of log line:** a `LogKind` and its wording in `LogRules` (with a test), the event read in `CombatFeed` (read-only listeners), added with `LogRules.Book.Add`. A co-op event is one call: `BattleLog.Feed.Post("...")`.
-
-**A corner icon:** RRGGBBAA rows in `CoopRules` (20x20, white with alpha; `IconTests`), drawn by `CornerMenu` through `CornerIcons`; the hover area is `CornerIcons.Area`.
+**A tab:** add its name to `CoopRules.MenuTabs`, draw it in `SeamlessCoopScreen`. Co-op notices go to the mod's log file only.
 
 ### When UCU updates
 

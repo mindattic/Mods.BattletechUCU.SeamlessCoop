@@ -115,7 +115,7 @@ namespace Mods.BattletechUCU.Coop
             public void Clear() { lock (_lock) _seats.Clear(); }
 
             /// <summary>
-            /// The host puts a player in seat 2-4 (PLAYERS, the players icon). Whoever is connected in that seat swaps into the
+            /// The host puts a player in seat 2-4 (SEAMLESS COOP > PARTY). Whoever is connected in that seat swaps into the
             /// mover's old seat; someone remembered there who isn't connected is forgotten (they get a free seat when
             /// they come back). Returns whether anything changed. Seats own the Mechs, so the mover takes that seat's.
             /// </summary>
@@ -259,7 +259,7 @@ namespace Mods.BattletechUCU.Coop
         public static string GuestGetsText(bool inBattle)
         {
             var given = Enumerable.Range(2, LanceSplit.MaxPlayers - 1).Where(p => !LanceSplit.Spectates(LanceSplit.Seat(p), MinLanceSlots)).ToList();
-            if (given.Count == 0) return "they watch until you give them a slot (PLAYERS, the players icon)";
+            if (given.Count == 0) return "they watch until you give them a slot (SEAMLESS COOP > PARTY)";
             return "they take the Mechs planned for them (" + string.Join(", ", given.Select(p => "Player " + p + ": " + SlotsText(LanceSplit.Seat(p))).ToArray()) + ")" +
                    (inBattle ? " between Mech turns" : "") + (given.Count < LanceSplit.MaxPlayers - 1 ? "; anyone with none spectates" : "");
         }
@@ -275,8 +275,8 @@ namespace Mods.BattletechUCU.Coop
                 if (p > 1 && LanceSplit.Spectates(LanceSplit.Seat(p), MinLanceSlots)) { watching.Add(p); continue; }
                 parts.Add("Player " + p + " has Mechs " + SlotsText(LanceSplit.Seat(p)));
             }
-            if (watching.Count == 1) parts.Add("Player " + watching[0] + " watches until given a slot (PLAYERS, the players icon)");
-            else if (watching.Count > 1) parts.Add("Players " + (watching.Count == players - 1 && watching[0] == 2 ? "2-" + players : string.Join(", ", watching.Select(w => w.ToString()).ToArray())) + " watch until given a slot (PLAYERS, the players icon)");
+            if (watching.Count == 1) parts.Add("Player " + watching[0] + " watches until given a slot (SEAMLESS COOP > PARTY)");
+            else if (watching.Count > 1) parts.Add("Players " + (watching.Count == players - 1 && watching[0] == 2 ? "2-" + players : string.Join(", ", watching.Select(w => w.ToString()).ToArray())) + " watch until given a slot (SEAMLESS COOP > PARTY)");
             return string.Join("; ", parts.ToArray());
         }
 
@@ -319,7 +319,7 @@ namespace Mods.BattletechUCU.Coop
             {
                 "Co-op: " + LanceText(players) + ". You are Player " + role + (role == 1 ? " (the host)." : "."),
                 "Portrait borders show who controls each Mech in their colour: blue = P1, orange = P2, purple = P3, green = P4; each Mech's player is named above its portrait. Other players' Mechs are dimmed and can't be selected.",
-                "PLAYERS (the players icon, upper right) shows who controls which slot M1-M4" + (role == 1 ? " (drag a slot onto a player to give it to them); SEAMLESS COOP has WIN MISSION." : "; the host changes it.") + " The LOG (the chat icon, upper right) reports every shot and move; ENTER chats.",
+                "SEAMLESS COOP > PARTY (the button upper right) shows who controls which slot M1-M4" + (role == 1 ? " (drag a slot onto a player to give it to them); CHEATS has WIN MISSION." : "; the host changes it."),
             };
             if (waitingForPlayer2)
                 lines.Add("Your friend can join this battle now: in Steam, right-click them > Invite to Game. Until then you control every Mech; once they're in, " + GuestGetsText(true) + ".");
@@ -337,8 +337,7 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>
         /// The MANUAL (owner, 2026-12-12: rewritten to match the mod as it is; "teach the player from screen 1 how to use the
         /// mod"): popups at the main menu each time the game begins, one section a page, in play order; SEAMLESS COOP >
-        /// OPEN MANUAL shows them again. Each popup's title is ManualTitle; the section name heads its text. Mouse only,
-        /// except ENTER and ESC for chat.
+        /// OPEN MANUAL shows them again. Each popup's title is ManualTitle; the section name heads its text. Mouse only.
         /// </summary>
         public static IList<(string title, string text)> InfoPages(string version)
         {
@@ -351,11 +350,11 @@ namespace Mods.BattletechUCU.Coop
                  + "This MANUAL opens each time the game begins; BACK and NEXT page through it. SEAMLESS COOP > OPEN MANUAL shows it again."),
                 ("WHAT IS ON THE SCREEN",
                  b + "On the main menu, the ship and in missions (nothing else is added to the main menu).\n"
-                 + b + "The upper-right corner hides three icons: point at it to see them. The chat icon turns the LOG on and off; the players icon opens PLAYERS, the party; the cog opens SEAMLESS COOP, the settings. PLAYERS and SEAMLESS COOP open in the middle of the screen; the icon again, CLOSE or ESC closes it.\n"
-                 + b + "The LOG, once the chat icon turns it on: see-through, lower left to start. Point at it for its handles: the grip top left moves it, the X top right turns it off, an edge or corner sizes it."),
+                 + b + "One button in the upper-right corner, left of the game's own, opens SEAMLESS COOP: PARTY (who is here, who controls which Mech, invites), OPTIONS and, for the host, CHEATS. The button again, CLOSE or ESC closes it.\n"
+                 + b + "The chat is the game's own."),
                 ("MAKE A PARTY",
-                 b + "The party can form already at the main menu: the host invites from PLAYERS there, and friends wait. When the host loads a Campaign or Career save, hosting starts by itself and everyone waiting comes in.\n"
-                 + b + "In PLAYERS the host presses STEAM INVITE and picks friends (or in Steam: right-click a friend > Invite to Game), or YOUR ADDRESS and gives a friend the Steam id it copies.\n"
+                 b + "The party can form already at the main menu: the host invites from PARTY there, and friends wait. When the host loads a Campaign or Career save, hosting starts by itself and everyone waiting comes in.\n"
+                 + b + "In PARTY the host presses STEAM INVITE and picks friends (or in Steam: right-click a friend > Invite to Game), or YOUR ADDRESS and gives a friend the Steam id it copies.\n"
                  + b + "The friend accepts the invite, or on their main menu picks CAMPAIGN (or CAREER) > MULTIPLAYER > DIRECT ADDRESS and types that id. They are let in by themselves.\n"
                  + b + "A friend whose host hasn't loaded a save yet keeps trying; STOP WAITING gives up."),
                 ("GETTING TOGETHER",
@@ -363,36 +362,32 @@ namespace Mods.BattletechUCU.Coop
                  + b + "Friends can join on the ship, on the lance screen or in the middle of a battle (they come in between Mech turns).\n"
                  + b + "A friend who drops out rejoins by themselves and keeps their seat and their Mechs.\n"
                  + b + "When the host loads another save or goes to the main menu, the party follows.\n"
-                 + b + "The host can KICK a friend in PLAYERS."),
+                 + b + "The host can KICK a friend in PARTY."),
                 ("WHO CONTROLS WHICH MECH",
                  b + "The lance has slots M1 to M4. Whichever Mech is in a slot is played by that slot's player; who picked or fitted it doesn't matter.\n"
                  + b + "Dealt by how many are here: alone, all four; two players P1 M1-M2, P2 M3-M4; three P1 M1-M2, P2 M3, P3 M4; four one each. A dropped player keeps theirs.\n"
-                 + b + "The host changes it: in PLAYERS drag a slot onto a player (a line in their colour shows where it lands), or on the lance screen use UCU's OWNER button. In battle the Mech changes hands between Mech turns.\n"
+                 + b + "The host changes it: in PARTY drag a slot onto a player (a line in their colour shows where it lands), or on the lance screen use UCU's OWNER button. In battle the Mech changes hands between Mech turns.\n"
                  + b + "A player with no slots watches."),
                 ("THE MISSION",
                  b + "The host picks the contract and fills the lance, as in single player.\n"
                  + b + "Each friend with a slot presses READY in MISSION SETUP; the host's button becomes DEPLOY once all are ready.\n"
                  + b + "In battle each player moves and fires their own Mechs; the others' carry their player's name and colour.\n"
                  + b + "Afterwards every Mech, with its damage, its MechWarrior and the salvage, comes home to the host's company, whoever played it."),
-                ("LOG AND CHAT",
-                 b + "Off until the chat icon (upper right) turns it on; the chat icon or its X turns it off.\n"
-                 + b + "Everything in order, newest at the bottom: shots with hit chance, where they hit and the damage, moves, crits, destroyed parts, injuries, rounds, who joined and who controls what. Older lines fade at the top; point at the log and use the mouse wheel to scroll back.\n"
-                 + b + "ENTER opens a line to the party; ENTER sends, ESC closes. Alone, nobody hears you. While the LOG is on it is the only chat; while it is off the game's own chat works."),
                 ("THE SHIP",
                  b + "Everyone has every ship screen: Mech Bay and Mech Lab, Store, Barracks, Engineering, the Star Map and contracts.\n"
                  + b + "UCU keeps two players from editing the same Mech: the second to open it sees it read-only, and parts one player is fitting can't be taken by another.\n"
                  + b + "Everyone sees the conversations, videos and events; only the host picks the answers."),
                 ("SETTINGS AND CHEATS",
                  b + "Anyone may save, into their own folder. Who controls which slot lasts until the game closes.\n"
-                 + b + "SEAMLESS COOP: OPEN MANUAL, TEXT SIZE, SKIP INTROS.\n"
+                 + b + "OPTIONS: OPEN MANUAL, TEXT SIZE, SKIP INTROS, SKIP MANUAL.\n"
                  + b + "CHEATS, for the host, one click each: on the ship REPAIR ALL; in battle KILL ON HIT (a switch: while on, every enemy a players' Mech hits loses its head and its pilot), WIN MISSION (the mission is won, paid in full) and RESTOCK ALL AMMO. Every player's game follows."),
             };
         }
 
         /// <summary>
         /// The player colours (owner, 2026-12-11): one palette in the style of the first two, bright and the same strength
-        /// (each channel 40, 9F or FF). P1 starts sky blue, P2 orange (the LOG's), P3 purple, P4 green (the first four; owner, 2026-12-12, MOD7-T60: red reads as damage); each seat may pick
-        /// another from the palette in PLAYERS, never one another seat has (SeatColour, NextColour).
+        /// (each channel 40, 9F or FF). P1 starts sky blue, P2 orange, P3 purple, P4 green (the first four; owner, 2026-12-12, MOD7-T60: red reads as damage); each seat may pick
+        /// another from the palette in PARTY, never one another seat has (SeatColour, NextColour).
         /// </summary>
         public static readonly string[] ColourNames = { "Blue", "Orange", "Purple", "Green", "Yellow", "Cyan", "Red", "Magenta", "Lime", "Pink" };
         public static readonly string[] ColourHex = { "409FFF", "FF9F40", "9F40FF", "40FF40", "FFFF40", "40FFFF", "FF4040", "FF40FF", "9FFF40", "FF409F" };
@@ -441,7 +436,7 @@ namespace Mods.BattletechUCU.Coop
 
         /// <summary>The corner player list: only in a co-op session with someone else there (or the impersonated Player 2),
         /// on the ship or in battle (not at the main menu or while loading).</summary>
-        /// <remarks>Owner, 2026-12-11: the PARTY panel is always there, like the battle log: alone, at the main menu and in
+        /// <remarks>Owner, 2026-12-11: the PARTY panel is always there: alone, at the main menu and in
         /// every session, so the seats, Steam ids and Mechs can always be seen. Only a loading screen hides it.
         /// inSession, inGame and players are kept for callers.</remarks>
         public static bool ShowPlayersOverlay(bool enabled, bool inSession, bool inGame, bool loading, int players) =>
@@ -670,95 +665,98 @@ namespace Mods.BattletechUCU.Coop
             return best;
         }
 
-        /// <summary>The chat icon, right in the upper-right corner (MOD7-T54; first beside the players icon, owner, 2026-12-12: "put the chat icon back but put it
-        /// in the same container as the party and settings"): turns the LOG (and its chat) on and off. 20x20, its frame
-        /// trimmed like the other two; one RRGGBBAA hex group a pixel, top row first.</summary>
-        public static readonly string[] ChatIcon =
+        /// <summary>The corner button's icon (owner, 2026-12-15, MOD7-T68: "make up a custom Icon, not the ones I sent you"): a
+        /// lance of four, four diamond pips inside a hexagon ring. Coverage 0 to 1 of pixel (x, y) of a size x size icon, top
+        /// row first, 4x4 samples a pixel so its edges are smooth; drawn white, tinted like the game's own icon it replaces.</summary>
+        public static float CoopMarkCoverage(int x, int y, int size)
         {
-"FFFFFF92FFFFFFC2FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC2FFFFFFC1FFFFFFC2FFFFFFC2FFFFFFC2FFFFFFC2FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC2FFFFFF92",
-"FFFFFFA2FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFFA2",
-"FFFFFF9CFFFFFF00FFFFFF44FFFFFF43FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF43FFFFFF44FFFFFF00FFFFFF9C",
-"FFFFFF9CFFFFFF37FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF37FFFFFF9C",
-"FFFFFF9CFFFFFF33FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDFFFFFFF8FFFFFFFAFFFFFFFAFFFFFFFAFFFFFFFFFFFFFFFFFFFFFF33FFFFFF9C",
-"FFFFFF9CFFFFFF32FFFFFFFFFFFFFFFCFFFFFFC8FFFFFFBAFFFFFFBBFFFFFFBBFFFFFFBBFFFFFFB9FFFFFFBDFFFFFFEFFFFFFFF8FFFFFFF6FFFFFFF6FFFFFFF6FFFFFFFCFFFFFFFFFFFFFF32FFFFFF9C",
-"FFFFFF9CFFFFFF32FFFFFFFFFFFFFFFBFFFFFF1FFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFFD0FFFFFFFFFFFFFFF6FFFFFFF6FFFFFFF6FFFFFFFCFFFFFFFFFFFFFF32FFFFFF9C",
-"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFDFFFFFFFBFFFFFFEEFFFFFFF2FFFFFFF2FFFFFFF2FFFFFFEFFFFFFFF7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDFFFFFFFFFFFFFF32FFFFFFA3",
-"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFBFFFFFF93FFFFFF82FFFFFF82FFFFFF82FFFFFF82FFFFFF83FFFFFF7FFFFFFF67FFFFFF64FFFFFF65FFFFFF63FFFFFF7DFFFFFFFAFFFFFFFFFFFFFF32FFFFFFA3",
-"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFBFFFFFF3BFFFFFF0DFFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF0DFFFFFF39FFFFFFFAFFFFFFFFFFFFFF32FFFFFFA3",
-"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFFFFFFFF32FFFFFFA3",
-"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFBFFFFFF3AFFFFFF0CFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0CFFFFFF3AFFFFFFFBFFFFFFFFFFFFFF32FFFFFFA3",
-"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFCFFFFFF74FFFFFF55FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF55FFFFFF74FFFFFFFCFFFFFFFFFFFFFF32FFFFFFA3",
-"FFFFFF9CFFFFFF32FFFFFFFFFFFFFFFCFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFCFFFFFFFFFFFFFF32FFFFFF9C",
-"FFFFFF9CFFFFFF3AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5FFFFFFF5FFFFFFFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF3AFFFFFF9C",
-"FFFFFF9CFFFFFF00FFFFFFA1FFFFFF9FFFFFFF9AFFFFFFAAFFFFFFEAFFFFFFF9FFFFFFFFFFFFFFFFFFFFFFB5FFFFFF99FFFFFF9BFFFFFF9BFFFFFF9BFFFFFF9BFFFFFF9FFFFFFFA1FFFFFF00FFFFFF9C",
-"FFFFFF9CFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF87FFFFFFFFFFFFFFFFFFFFFF62FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF9C",
-"FFFFFF9CFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF9CFFFFFFFFFFFFFF39FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF9C",
-"FFFFFFA1FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF61FFFFFF36FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFFA1",
-"FFFFFF63FFFFFF88FFFFFF86FFFFFF87FFFFFF87FFFFFF86FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF86FFFFFF86FFFFFF86FFFFFF86FFFFFF88FFFFFF63",
-        };
+            if (size <= 0 || x < 0 || y < 0 || x >= size || y >= size) return 0f;
+            int hit = 0;
+            for (int sy = 0; sy < 4; sy++)
+                for (int sx = 0; sx < 4; sx++)
+                {
+                    double u = ((x + (sx + 0.5) / 4.0) / size) * 2 - 1, v = ((y + (sy + 0.5) / 4.0) / size) * 2 - 1;
+                    if (InCoopMark(u, v)) hit++;
+                }
+            return hit / 16f;
+        }
 
-        /// <summary>The players icon, upper right: PLAYERS (owner, 2026-12-12, "make these the icons"): 20x20: the white symbol, most of its frame trimmed off (owner,
-        /// 2026-12-12: "try making the 24x24 pixel buttons smaller by trimming off the brown exterior"), one RRGGBBAA per pixel, rows top to bottom; drawn bare, as it is.</summary>
-        public static readonly string[] PlayersIcon =
+        /// <summary>The icon's shape in -1..1 (v down): a pointy-top hexagon ring and four diamonds in a square.</summary>
+        static bool InCoopMark(double u, double v)
         {
-"FFFFFF92FFFFFFC2FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC2FFFFFFC1FFFFFFC2FFFFFFC2FFFFFFC2FFFFFFC2FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC2FFFFFF92",
-"FFFFFFA2FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFFA2",
-"FFFFFFA2FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFFA2",
-"FFFFFF9CFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF0BFFFFFF0BFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF9C",
-"FFFFFF9CFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF5BFFFFFFC3FFFFFFC3FFFFFF5BFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF9C",
-"FFFFFF9CFFFFFF00FFFFFF00FFFFFF08FFFFFF00FFFFFF00FFFFFF00FFFFFF4BFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF4AFFFFFF00FFFFFF00FFFFFF00FFFFFF08FFFFFF00FFFFFF00FFFFFF9C",
-"FFFFFF9CFFFFFF03FFFFFF5CFFFFFFB1FFFFFF62FFFFFF00FFFFFF00FFFFFF7CFFFFFFFFFFFFFFF5FFFFFFF5FFFFFFFFFFFFFF7BFFFFFF00FFFFFF01FFFFFF63FFFFFFB1FFFFFF5BFFFFFF02FFFFFF9C",
-"FFFFFFA3FFFFFF1BFFFFFFE4FFFFFFFFFFFFFFEFFFFFFF16FFFFFF00FFFFFF42FFFFFFFDFFFFFFFFFFFFFFFFFFFFFFFCFFFFFF42FFFFFF00FFFFFF17FFFFFFF0FFFFFFFFFFFFFFE3FFFFFF19FFFFFFA3",
-"FFFFFFA3FFFFFF08FFFFFF8CFFFFFFF0FFFFFF95FFFFFF0BFFFFFF00FFFFFF00FFFFFF3BFFFFFFA6FFFFFFA5FFFFFF3AFFFFFF00FFFFFF00FFFFFF0BFFFFFF96FFFFFFF0FFFFFF8BFFFFFF08FFFFFFA3",
-"FFFFFFA3FFFFFF00FFFFFF00FFFFFF52FFFFFF04FFFFFF00FFFFFF00FFFFFF00FFFFFF08FFFFFF59FFFFFF58FFFFFF07FFFFFF00FFFFFF00FFFFFF00FFFFFF05FFFFFF52FFFFFF00FFFFFF00FFFFFFA3",
-"FFFFFF8CFFFFFF2DFFFFFFC0FFFFFFDEFFFFFFC5FFFFFF4CFFFFFF00FFFFFF69FFFFFFEEFFFFFFFFFFFFFFFFFFFFFFEDFFFFFF69FFFFFF00FFFFFF4CFFFFFFC7FFFFFFDEFFFFFFC1FFFFFF2FFFFFFF8B",
-"FFFFFF3DFFFFFFB3FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF8FFFFFFF36FFFFFFFFFFFFFFFFFFFFFFF7FFFFFFF7FFFFFFFFFFFFFFFFFFFFFF37FFFFFF93FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFB3FFFFFF3D",
-"FFFFFF5BFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF57FFFFFFCCFFFFFFFFFFFFFFF4FFFFFFF6FFFFFFF6FFFFFFF4FFFFFFFFFFFFFFC0FFFFFF4BFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D",
-"FFFFFF43FFFFFFA3FFFFFFD5FFFFFFDEFFFFFFA9FFFFFF54FFFFFFFFFFFFFFFBFFFFFFF6FFFFFFF6FFFFFFF6FFFFFFF6FFFFFFFBFFFFFFFFFFFFFF51FFFFFFABFFFFFFDEFFFFFFD5FFFFFFA7FFFFFF42",
-"FFFFFF80FFFFFF01FFFFFF22FFFFFF21FFFFFF0EFFFFFF4FFFFFFFFFFFFFFFFFFFFFFFFDFFFFFFFCFFFFFFFCFFFFFFFDFFFFFFFFFFFFFFFFFFFFFF4FFFFFFF0EFFFFFF21FFFFFF22FFFFFF00FFFFFF80",
-"FFFFFF9CFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF1FFFFFFF8CFFFFFFD8FFFFFFECFFFFFFF2FFFFFFF2FFFFFFECFFFFFFD7FFFFFF87FFFFFF19FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF9C",
-"FFFFFF9CFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF28FFFFFF43FFFFFF51FFFFFF4FFFFFFF42FFFFFF28FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF9C",
-"FFFFFFA2FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFFA2",
-"FFFFFFA2FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFFA2",
-"FFFFFF63FFFFFF88FFFFFF86FFFFFF87FFFFFF87FFFFFF86FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF86FFFFFF86FFFFFF86FFFFFF86FFFFFF88FFFFFF63"
-        };
+            double au = Math.Abs(u), av = Math.Abs(v);
+            double hex = Math.Max(au, au * 0.5 + av * 0.8660254) / 0.8660254; // 1 on a hexagon of circumradius 1
+            if (hex >= 0.80 && hex <= 0.97) return true;
+            const double c = 0.27, r = 0.20;
+            return Math.Abs(au - c) + Math.Abs(av - c) <= r;
+        }
 
-        /// <summary>The cog, upper-right corner: SEAMLESS COOP (owner, 2026-12-12, "make these the icons"): 20x20: the white symbol, most of its frame trimmed off (owner,
-        /// 2026-12-12: "try making the 24x24 pixel buttons smaller by trimming off the brown exterior"), one RRGGBBAA per pixel, rows top to bottom; drawn bare, as it is.</summary>
-        public static readonly string[] SettingsIcon =
-        {
-"FFFFFF92FFFFFFC2FFFFFFC1FFFFFF5BFFFFFF0AFFFFFFCEFFFFFFF9FFFFFF28FFFFFF01FFFFFF38FFFFFF2BFFFFFF00FFFFFF80FFFFFFFFFFFFFF91FFFFFF00FFFFFFA0FFFFFFC1FFFFFFC2FFFFFF92",
-"FFFFFFA2FFFFFF00FFFFFF00FFFFFF00FFFFFF14FFFFFFFBFFFFFFFFFFFFFFF1FFFFFF3EFFFFFF2AFFFFFF2DFFFFFF72FFFFFFFFFFFFFFFFFFFFFFACFFFFFF00FFFFFF09FFFFFF00FFFFFF00FFFFFFA2",
-"FFFFFF9CFFFFFF00FFFFFF00FFFFFF08FFFFFF00FFFFFFCDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBFFFFFFFFFFFFFF8FFFFFFF00FFFFFF15FFFFFF00FFFFFF00FFFFFF9C",
-"FFFFFF86FFFFFF0EFFFFFF16FFFFFF00FFFFFF2EFFFFFFEEFFFFFFFCFFFFFFF7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7FFFFFFFCFFFFFFE3FFFFFF2DFFFFFF00FFFFFF08FFFFFF00FFFFFF57",
-"FFFFFF00FFFFFF00FFFFFF00FFFFFF2BFFFFFFFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFECFFFFFFBCFFFFFFBCFFFFFFECFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBFFFFFF31FFFFFF03FFFFFF11FFFFFF06",
-"FFFFFF95FFFFFFA6FFFFFF98FFFFFFEDFFFFFFFFFFFFFFFFFFFFFFFEFFFFFF6AFFFFFF15FFFFFF00FFFFFF00FFFFFF15FFFFFF6BFFFFFFFEFFFFFFFFFFFFFFFFFFFFFFF9FFFFFFD0FFFFFFEDFFFFFFCD",
-"FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBFFFFFFFDFFFFFF31FFFFFF00FFFFFF05FFFFFF09FFFFFF0DFFFFFF05FFFFFF00FFFFFF32FFFFFFFDFFFFFFFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
-"FFFFFF86FFFFFFFFFFFFFFF9FFFFFFF8FFFFFFFFFFFFFF63FFFFFF00FFFFFF12FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF11FFFFFF00FFFFFF63FFFFFFFFFFFFFFF8FFFFFFFCFFFFFFECFFFFFF31",
-"FFFFFF00FFFFFF75FFFFFFFFFFFFFFFFFFFFFFEBFFFFFF00FFFFFF04FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF04FFFFFF00FFFFFFECFFFFFFFFFFFFFFFFFFFFFF39FFFFFF0D",
-"FFFFFF23FFFFFF1AFFFFFFFFFFFFFFFFFFFFFFB4FFFFFF00FFFFFF0AFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF0AFFFFFF00FFFFFFB4FFFFFFFFFFFFFFFFFFFFFF21FFFFFF37",
-"FFFFFF38FFFFFF23FFFFFFFFFFFFFFFFFFFFFFB4FFFFFF00FFFFFF0AFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF0BFFFFFF00FFFFFFB4FFFFFFFFFFFFFFFFFFFFFF1AFFFFFF24",
-"FFFFFF0DFFFFFF38FFFFFFFFFFFFFFFFFFFFFFEBFFFFFF00FFFFFF04FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF05FFFFFF00FFFFFFEBFFFFFFFFFFFFFFFFFFFFFF71FFFFFF00",
-"FFFFFF2FFFFFFFEAFFFFFFFCFFFFFFF8FFFFFFFFFFFFFF63FFFFFF00FFFFFF15FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF12FFFFFF00FFFFFF65FFFFFFFFFFFFFFF8FFFFFFF9FFFFFFFFFFFFFF7F",
-"FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBFFFFFFFDFFFFFF30FFFFFF00FFFFFF06FFFFFF0CFFFFFF0FFFFFFF07FFFFFF00FFFFFF30FFFFFFFEFFFFFFFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
-"FFFFFFD3FFFFFFF2FFFFFFD4FFFFFFFBFFFFFFFFFFFFFFFFFFFFFFFCFFFFFF67FFFFFF14FFFFFF00FFFFFF00FFFFFF13FFFFFF67FFFFFFFCFFFFFFFFFFFFFFFFFFFFFFECFFFFFF9BFFFFFFAAFFFFFF98",
-"FFFFFF08FFFFFF16FFFFFF04FFFFFF33FFFFFFFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFECFFFFFFBAFFFFFFB9FFFFFFEAFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFF2CFFFFFF00FFFFFF00FFFFFF00",
-"FFFFFF54FFFFFF00FFFFFF05FFFFFF00FFFFFF31FFFFFFE5FFFFFFFBFFFFFFF7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7FFFFFFFBFFFFFFEFFFFFFF30FFFFFF00FFFFFF11FFFFFF0AFFFFFF84",
-"FFFFFF9CFFFFFF00FFFFFF00FFFFFF14FFFFFF00FFFFFF91FFFFFFFFFFFFFFFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFCEFFFFFF00FFFFFF04FFFFFF00FFFFFF00FFFFFF9C",
-"FFFFFFA1FFFFFF00FFFFFF00FFFFFF07FFFFFF00FFFFFFABFFFFFFFFFFFFFFFFFFFFFF76FFFFFF32FFFFFF2FFFFFFF40FFFFFFF3FFFFFFFFFFFFFFFBFFFFFF15FFFFFF01FFFFFF00FFFFFF00FFFFFFA1",
-"FFFFFF63FFFFFF88FFFFFF86FFFFFF6FFFFFFF00FFFFFF93FFFFFFFFFFFFFF83FFFFFF00FFFFFF20FFFFFF27FFFFFF01FFFFFF29FFFFFFFCFFFFFFD2FFFFFF0AFFFFFF40FFFFFF86FFFFFF88FFFFFF63"
-        };
+        /// <summary>The window's tabs down its left side, like the game's Settings (owner, 2026-12-15, MOD7-T68: "a Party menu and a
+        /// options/cheat menu ... needs to have a tabbed interface, copy the UI that the Settings page has with the side bars"):
+        /// PARTY, OPTIONS, and CHEATS for the host on the ship or in battle.</summary>
+        public static string[] MenuTabs(bool host, bool inGame) =>
+            host && inGame ? new[] { "PARTY", "OPTIONS", "CHEATS" } : new[] { "PARTY", "OPTIONS" };
 
-        /// <summary>A pixel of an icon given as rows of RRGGBBAA (the owner's icons, white with alpha): false where it is
-        /// fully transparent or the grid is malformed.</summary>
-        public static bool HexIconPixel(string[] icon, int x, int y, out byte r, out byte g, out byte b, out byte a)
+        /// <summary>A tab that is no longer offered (CHEATS once a guest, or at the main menu) falls back to PARTY.</summary>
+        public static string ShownTab(string wanted, string[] tabs) =>
+            tabs != null && Array.IndexOf(tabs, wanted) >= 0 ? wanted : tabs != null && tabs.Length > 0 ? tabs[0] : "PARTY";
+
+        /// <summary>A button's place on screen (GUI pixels, y down).</summary>
+        public struct Box
         {
-            r = g = b = a = 0;
-            if (icon == null || y < 0 || y >= icon.Length || x < 0 || (x + 1) * 8 > icon[y].Length) return false;
-            string hex = icon[y].Substring(x * 8, 8);
-            r = Convert.ToByte(hex.Substring(0, 2), 16); g = Convert.ToByte(hex.Substring(2, 2), 16);
-            b = Convert.ToByte(hex.Substring(4, 2), 16); a = Convert.ToByte(hex.Substring(6, 2), 16);
-            return a != 0;
+            public float X, Y, W, H;
+            public Box(float x, float y, float w, float h) { X = x; Y = y; W = w; H = h; }
+            public float Right => X + W;
+            public float Bottom => Y + H;
+            public float CentreY => Y + H / 2f;
+            public override string ToString() => X + "," + Y + " " + W + "x" + H;
+        }
+
+        /// <summary>
+        /// The game's own buttons in the upper-right corner of the screen (owner, 2026-12-15, MOD7-T68: "the one button to the
+        /// left of the two other buttons, same size same transparency"): of the visible buttons, the ones in the top 15% and
+        /// right 25% of the screen and no bigger than a tenth of its height, the row of the one furthest right (centres
+        /// within half its height), left to right. Empty when there are none.
+        /// </summary>
+        public static List<Box> CornerRow(IList<Box> buttons, float screenW, float screenH)
+        {
+            var row = new List<Box>();
+            if (buttons == null || screenW <= 0 || screenH <= 0) return row;
+            var corner = new List<Box>();
+            foreach (Box b in buttons)
+                if (b.W >= 4 && b.H >= 4 && b.H <= screenH * 0.1f && b.W <= screenW * 0.15f && b.Y >= -1 && b.Y < screenH * 0.15f &&
+                    b.Right <= screenW + 1 && b.Right > screenW * 0.75f) corner.Add(b);
+            if (corner.Count == 0) return row;
+            Box right = corner[0];
+            foreach (Box b in corner) if (b.Right > right.Right + 0.5f || (Math.Abs(b.Right - right.Right) <= 0.5f && b.Y < right.Y)) right = b;
+            foreach (Box b in corner) if (Math.Abs(b.CentreY - right.CentreY) <= right.H / 2f) row.Add(b);
+            row.Sort((a, b) => a.X.CompareTo(b.X));
+            return row;
+        }
+
+        /// <summary>The corner button's place: left of the row's first button, the row's own gap between them (a sixth of a
+        /// button with only one), the size of the row's smallest button (the one it copies), centred on the row.</summary>
+        public static Box LeftOfRow(IList<Box> row)
+        {
+            if (row == null || row.Count == 0) return new Box(0, 0, 0, 0);
+            Box first = row[0], model = row[0];
+            foreach (Box b in row) if (b.W * b.H < model.W * model.H) model = b;
+            float gap = -1;
+            for (int i = 1; i < row.Count; i++)
+            {
+                float g = row[i].X - row[i - 1].Right;
+                if (g >= 0 && (gap < 0 || g < gap)) gap = g;
+            }
+            if (gap < 0) gap = Math.Max(2f, model.W / 6f);
+            return new Box(first.X - gap - model.W, first.CentreY - model.H / 2f, model.W, model.H);
+        }
+
+        /// <summary>No game buttons in the corner (the main menu): the button sits in the corner itself, 3.6% of the screen's
+        /// height square, 4 px in.</summary>
+        public static Box CornerFallback(float screenW, float screenH)
+        {
+            float side = Math.Max(24f, (float)Math.Round(screenH * 0.036f));
+            return new Box(screenW - side - 4, 4, side, side);
         }
 
         /// <summary>The connected guests to put on UCU's ready list (MOD7-T12, owner 2026-12-12: nobody waits on a
@@ -919,7 +917,7 @@ namespace Mods.BattletechUCU.Coop
             return LanceSplit.Seat(next == 0 ? here[0] : next);
         }
 
-        /// <summary>The plan for the log: "Player 1 Mechs 1-2, Player 2 3-4, Player 3 none, Player 4 none".</summary>
+        /// <summary>The plan as text: "Player 1 Mechs 1-2, Player 2 3-4, Player 3 none, Player 4 none".</summary>
         public static string PlanText() =>
             string.Join(", ", Enumerable.Range(1, LanceSplit.MaxPlayers).Select(p => "Player " + p + (p == 1 ? " Mechs " : " ") + SlotsText(LanceSplit.Seat(p))).ToArray());
 
@@ -1175,7 +1173,7 @@ namespace Mods.BattletechUCU.Coop
 
         /// <summary>The chat line in a battle the host plays alone: it can still be joined.</summary>
         public static string JoinableLine() =>
-            "Co-op: a friend can join this battle (in Steam, right-click them > Invite to Game); " + GuestGetsText(true) + ". PLAYERS (the players icon, upper right) shows who controls what.";
+            "Co-op: a friend can join this battle (in Steam, right-click them > Invite to Game); " + GuestGetsText(true) + ". SEAMLESS COOP > PARTY (the button upper right) shows who controls what.";
 
         public enum LobbyStep { Nothing, Open, HandOver, Close }
 
@@ -1199,7 +1197,7 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>What the host is told when a friend connects.</summary>
         public static string ConnectedText(string name, bool inBattle) =>
             (string.IsNullOrEmpty(name) ? "A player" : name) + " has connected." +
-            " " + Capital(GuestGetsText(inBattle)) + ". PLAYERS (the players icon, upper right) shows who controls which slot.";
+            " " + Capital(GuestGetsText(inBattle)) + ". SEAMLESS COOP > PARTY (the button upper right) shows who controls which slot.";
 
         static string Capital(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
 

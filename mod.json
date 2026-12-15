@@ -2,7 +2,7 @@
   "Name": "Mods.BattletechUCU.SeamlessCoop",
   "Enabled": true,
   "Version": "2.4.8-5B",
-  "Description": "Campaign and Career co-op for up to four players on BATTLETECH UCU. Invite friends with Steam's Invite to Game; they join and rejoin any time, on the ship, the lance screen or mid-battle. The host decides which player controls each lance slot M1-M4 (drag a slot in PLAYERS, or UCU's OWNER button on the lance screen); everyone has every ship screen; everyone readies up and the host deploys. Co-op saves are the game's own saves. Three hidden icons in the upper-right corner: PLAYERS, the SEAMLESS COOP settings and the chat icon, which turns on the battle log with chat on ENTER. Skirmish is left as UCU has it. MIT license.",
+  "Description": "Campaign and Career co-op for up to four players on BATTLETECH UCU. Invite friends with Steam's Invite to Game; they join and rejoin any time, on the ship, the lance screen or mid-battle. The host decides which player controls each lance slot M1-M4 (drag a slot in PARTY, or UCU's OWNER button on the lance screen); everyone has every ship screen; everyone readies up and the host deploys. Co-op saves are the game's own saves. One always-visible button in the upper-right corner opens SEAMLESS COOP: PARTY, OPTIONS and CHEATS tabs. Skirmish is left as UCU has it. MIT license.",
   "Author": "mindattic",
   "Website": "https://github.com/mindattic/Mods.BattletechUCU.SeamlessCoop",
   "DLL": "Mods.BattletechUCU.SeamlessCoop.dll",
@@ -35,9 +35,7 @@
     "SkipIntros": true,
     "SkipManual": true,
     "GuestFullAccess": true,
-    "ShowBattleLog": true,
     "GuestsAlwaysReady": false,
-    "SplitByPlayers": true,
-    "LogMaxLines": 50000
+    "SplitByPlayers": true
   }
 }

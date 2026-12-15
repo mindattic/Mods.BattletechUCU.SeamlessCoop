@@ -58,8 +58,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             ("co-op notices", g => { while (CoopSync.Notices.TryDequeue(out string notice)) CoopHelp.Show("CO-OP", notice); }),
             ("partner changes", PartnerChanges.Tick),
             ("manual", g => CoopManual.TickMainMenu()),
-            ("chat", g => BattleLog.Chat.Tick()),
-            ("log window", g => BattleLog.LogWindow.Ensure()),
+            ("corner button", g => CornerButton.Ensure()),
         };
 
         static readonly bool[] Stopped = new bool[Steps.Length];

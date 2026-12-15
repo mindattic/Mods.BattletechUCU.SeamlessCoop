@@ -277,10 +277,6 @@ namespace Mods.BattletechUCU.Coop
         /// when they connect, the host grants them everything UCU can grant a guest. Off = UCU's MULTIPLAYER checkboxes.</summary>
         public bool GuestFullAccess = true;
 
-        /// <summary>The battle log (owner, 2026-12-12: the BattleLog mod merged into SeamlessCoop): every shot, hit chance,
-        /// location, damage and move, one line each, in a floating panel (src/Coop/BattleLog).</summary>
-        public bool ShowBattleLog = true;
-
         /// <summary>Off (owner, 2026-12-12): UCU's own ready check: each friend with a lance slot toggles READY / NOT READY
         /// in their MISSION SETUP box and the host's button becomes DEPLOY once all are ready. On: friends count as ready.</summary>
         public bool GuestsAlwaysReady = false;
@@ -288,8 +284,5 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>When the players here change, the lance is dealt by how many there are: two players 1-2 / 3-4, four one
         /// each (MOD7-T13, owner 2026-12-12). Off: the plan stays as the host left it (new players spectate: NewPlayersSpectate).</summary>
         public bool SplitByPlayers = true;
-
-        /// <summary>How many lines the log keeps for one battle (the oldest go first past it): enough for the whole battle.</summary>
-        public int LogMaxLines = 50000;
     }
 }

@@ -125,13 +125,10 @@ public class PatchTargetTests
             "SkirmishGatePatch",
             // drop in, drop out: every contract is hosted before it starts (CONTINUE into a mission skipped the ship)
             "HostBeforeContractPatch",
-            // 2026-12-12: the battle log merged in from Mods.BattletechUCU.BattleLog, with chat in it (UCU's chat panel hidden)
-            "BattleLogStartPatch", "HitChanceScopePatch", "HitChancePatch",
-            "MechDamagePatch", "VehicleDamagePatch", "TurretDamagePatch", "BuildingDamagePatch", "HideUcuChatPatch",
             // 2026-12-12: the SKULL MENU's slot plan decides; UCU's OWNER popup writes into it; the COOP buttons; a second copy on one PC
             "OwnerPopupFollowsPlanPatch", "GuestEventChoicePatch", "CoopMenuButtonPatch",  "SecondPlayerProfilePatch", "SecondPlayerProfileSavePatch",
-            // 2026-12-12: the waiting room (MOD7-T25) and the mod's chat as the only chat (MOD7-T26)
-            "StayInHostLobbyPatch", "DirectAddressWaitPatch", "LanListPatch", "HostBeforeRestartedContractPatch", "CombatChatOffPatch", "CombatChatMessagesOffPatch",
+            // 2026-12-12: the waiting room (MOD7-T25)
+            "StayInHostLobbyPatch", "DirectAddressWaitPatch", "LanListPatch", "HostBeforeRestartedContractPatch",
         }.OrderBy(n => n, StringComparer.Ordinal)));
     }
 

@@ -1,4 +1,7 @@
 using System;
+using BattleTech;
+using BattleTech.Network;
+using BattleTech.Network.Server;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,51 +10,38 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// SEAMLESS COOP: the mod's one settings page in a window of its own (owner, 2026-12-12: "all settings properly
-    /// organized in one simple screen"; "a cog icon next to the party icon that pops up the stand alone Seamless Coop
-    /// settings screen"), opened by the cog in the upper-right corner (drawn by CornerMenu), on the ship and in missions only.
-    /// Nothing is added to the main menu or the game's Settings ("main menu remains untouched").
-    /// It draws CoopSettingsPage in a centred window over a dimmed game;
-    /// CLOSE or ESC closes it. The chat is the LOG, the icon in the lower left.
-    ///
-    /// PLAYERS, the party (invites, YOUR ADDRESS, kick, who controls which Mech), opens in the same window (owner,
-    /// 2026-12-12: "make PARTY window open in the same style as the SEAMLESS COOP SETTINGS popup, that way you can more
-    /// easily work with it and rearrange who own what mechs once deployed"), from the players icon in the upper right.
-    /// Both icons stay drawn over the window and toggle it.
+    /// SEAMLESS COOP, the mod's one window, opened and closed by the corner button (CornerButton). Laid out like the game's
+    /// Settings (owner, 2026-12-15, MOD7-T68: "it needs to have a tabbed interface, copy the UI that the Settings page has
+    /// with the side bars, make the UI indistinguishable from the rest of the UI"): the title over a column of tabs on
+    /// the left, the chosen tab's page on the right. PARTY (PlayersOverlay: who is here, which Mech each controls, invites,
+    /// kick), OPTIONS and, for the host on the ship or in battle, CHEATS (CoopSettingsPage). CLOSE, ESC or the corner
+    /// button closes it; so does a new screen or a loading screen.
     /// </summary>
     internal sealed class SeamlessCoopScreen : MonoBehaviour
     {
         static SeamlessCoopScreen _instance;
         bool _open;
-        bool _players; // which page: PLAYERS, else the settings
+        string _tab = "PARTY";
         string _openedOn;
-        Texture2D _playersIcon;
         GameObject _catcher;
-        Texture2D _cog, _chat;
-        GUIStyle _title, _button;
+        GUIStyle _title, _tabStyle, _tabOn, _button;
         int _font;
 
         internal static bool IsOpen => _instance != null && _instance._open;
 
-        /// <summary>Where the icons and this window are: the ship and missions, and the main menu with InviteFromMainMenu (a
+        /// <summary>Where the button and this window are: the ship and missions, and the main menu with InviteFromMainMenu (a
         /// party can form there); never over a loading screen.</summary>
-        internal static bool Allowed(BattleTech.GameInstance game) =>
+        internal static bool Allowed(GameInstance game) =>
             game != null && !Unity.LoadingCurtainUp() && (game.Simulation != null || game.Combat != null || CoopCore.Settings.InviteFromMainMenu);
 
-        /// <summary>The settings page; a second click on the cog closes it.</summary>
-        internal static void Open() => Show(players: false);
-
-        /// <summary>The PLAYERS page; a second click on the players icon closes it.</summary>
-        internal static void OpenPlayers() => Show(players: true);
-
-        /// <summary>An icon's click: open its page, or close the window if that page is already showing.</summary>
-        static void Toggle(bool players)
+        /// <summary>The corner button's click.</summary>
+        internal static void Toggle()
         {
-            if (IsOpen && _instance._players == players) Close();
-            else Show(players);
+            if (IsOpen) Close();
+            else Open();
         }
 
-        static void Show(bool players)
+        internal static void Open()
         {
             try
             {
@@ -63,9 +53,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                 }
                 PlayersOverlay.CancelDrag();
                 _instance._open = true;
-                _instance._players = players;
                 _instance._openedOn = PlayersOverlay.ScreenKey;
-                Log.Info((players ? "PLAYERS" : "SEAMLESS COOP") + " opened");
+                Log.Info("SEAMLESS COOP opened on " + _instance._tab);
             }
             catch (Exception e) { Log.Error("could not open SEAMLESS COOP", e); }
         }
@@ -76,18 +65,18 @@ namespace Mods.BattletechUCU.Coop.Patches
             _instance._open = false;
             _instance.Catch(false);
             PlayersOverlay.CancelDrag();
-            Log.Info((_instance._players ? "PLAYERS" : "SEAMLESS COOP") + " closed");
+            Log.Info("SEAMLESS COOP closed");
         }
+
+        static bool IsHost => CampaignSessionHost.Active != null || !CampaignPermissions.IsClient;
 
         void OnGUI()
         {
             if (!_open) { Catch(false); return; }
             try
             {
-                // On the ship and in missions only; a new screen (ship, lance, battle) or a loading screen closes it.
-                BattleTech.GameInstance game = BattleTech.UnityGameInstance.BattleTechGame;
-                if (!Allowed(game) || PlayersOverlay.ScreenKey != _openedOn)
-                { Close(); return; }
+                GameInstance game = UnityGameInstance.BattleTechGame;
+                if (!Allowed(game) || PlayersOverlay.ScreenKey != _openedOn) { Close(); return; }
                 Catch(true);
                 CoopLook.Begin();
                 GUI.depth = -80;
@@ -96,36 +85,57 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (_title == null || _font != font)
                 {
                     _font = font;
-                    _title = new GUIStyle(CoopLook.Label) { fontSize = Mathf.RoundToInt(font * 1.5f), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, normal = { textColor = CoopLook.Amber } };
+                    _title = new GUIStyle(CoopLook.Label) { fontSize = Mathf.RoundToInt(font * 1.5f), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+                    _tabStyle = new GUIStyle(CoopLook.Label) { fontSize = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+                    _tabOn = new GUIStyle(_tabStyle) { normal = { textColor = CoopLook.Dark } };
                     _button = new GUIStyle(CoopLook.Button) { fontSize = font };
                 }
-                var screen = new Rect(0, 0, Screen.width, Screen.height);
-                GameLook.Box(screen, new Color(0, 0, 0, 0.6f)); // the game behind, dimmed
-                float w = Mathf.Min(Screen.width * 0.6f, font * 48f), h = Screen.height * 0.8f;
-                var panel = new Rect((Screen.width - w) / 2f, (Screen.height - h) / 2f, w, h);
-                GameLook.Box(panel, new Color(GameLook.Panel.r, GameLook.Panel.g, GameLook.Panel.b, 0.97f));
-                GameLook.Outline(panel, new Color(1f, 1f, 1f, 0.25f), 1);
-                // The head: the title and CLOSE share one margin from the window's edges (owner, 2026-12-12: "fix the offset
-                // of the close button").
-                float pad = font * 0.8f, bw = font * 7f, bh = font * 1.9f, headH = bh + 2 * pad;
-                GUI.Label(new Rect(panel.x + pad, panel.y + pad, panel.width - 3 * pad - bw, bh), _players ? "PLAYERS" : "SEAMLESS COOP", _title);
+
+                GameLook.Box(new Rect(0, 0, Screen.width, Screen.height), new Color(0, 0, 0, 0.6f)); // the game behind, dimmed
+                float w = Mathf.Min(Screen.width * 0.7f, font * 60f), h = Screen.height * 0.8f;
+                var panel = new Rect(Mathf.Round((Screen.width - w) / 2f), Mathf.Round((Screen.height - h) / 2f), Mathf.Round(w), Mathf.Round(h));
+                GameLook.Box(panel, CoopLook.Panel);
+                GameLook.Outline(panel, CoopLook.Line, 1);
+                CoopLook.Corners(panel, font, 2);
+
+                // Head: the title, CLOSE on the right, a line under them.
+                float pad = font * 0.9f, bw = font * 7f, bh = font * 1.9f, headH = bh + 2 * pad;
+                GUI.Label(new Rect(panel.x + pad, panel.y + pad, panel.width - 3 * pad - bw, bh), "SEAMLESS COOP", _title);
                 bool close = CoopLook.Btn(new Rect(panel.xMax - pad - bw, panel.y + pad, bw, bh), "CLOSE", true, false, _button);
-                var body = new Rect(panel.x + pad, panel.y + headH, panel.width - 2 * pad, panel.height - headH - pad);
-                if (_players) PlayersOverlay.Draw(body, Mathf.RoundToInt(font * BattleLog.PanelOptions.TextScale));
-                else CoopSettingsPage.Draw(body, font, e);
-                // Both icons stay in their corners over the window and toggle it (owner, 2026-12-12: "dont make players and
-                // settings icons dissappear they are toggleable").
-                if (_cog == null) _cog = BattleLog.LogPanel.HexIcon(CoopRules.SettingsIcon);
-                if (_playersIcon == null) _playersIcon = BattleLog.LogPanel.HexIcon(CoopRules.PlayersIcon);
-                bool cog = CornerIcons.Draw(CornerIcons.Cog(_cog), _cog);
-                bool party = CornerIcons.Draw(CornerIcons.Players(_playersIcon, _cog), _playersIcon);
-                if (_chat == null) _chat = BattleLog.LogPanel.HexIcon(CoopRules.ChatIcon);
-                bool chat = CornerIcons.Draw(CornerIcons.Chat(_chat, _playersIcon, _cog), _chat);
-                if (chat) { CornerIcons.ToggleLog(); Close(); return; } // the log shows under no window: close it to show the change
-                if (cog || party) { Toggle(players: party); return; }
+                GameLook.Box(new Rect(panel.x + pad, panel.y + headH - 1, panel.width - 2 * pad, 1), CoopLook.Line);
+
+                // The tabs down the left, like the game's Settings: the chosen one lit, a gold bar at its edge.
+                bool inGame = game.Combat != null || game.Simulation != null;
+                string[] tabs = CoopRules.MenuTabs(IsHost, inGame);
+                _tab = CoopRules.ShownTab(_tab, tabs);
+                float sideW = font * 10f, tabH = Mathf.Round(font * 2.2f), top = panel.y + headH + pad;
+                for (int i = 0; i < tabs.Length; i++)
+                {
+                    var r = new Rect(panel.x + pad, top + i * (tabH + font * 0.3f), sideW, tabH);
+                    bool on = tabs[i] == _tab, over = r.Contains(e.mousePosition);
+                    GameLook.Box(r, on ? CoopLook.Light : new Color(0f, 0f, 0f, over ? 0.45f : 0.25f));
+                    if (on) GameLook.Box(new Rect(r.x, r.y, Mathf.Max(3f, font * 0.2f), r.height), CoopLook.Amber);
+                    else GameLook.Outline(r, over ? CoopLook.Frame : CoopLook.Line, 1);
+                    CoopLook.Fit(new Rect(r.x + font * 0.9f, r.y, r.width - font * 1.4f, r.height), tabs[i], on ? _tabOn : _tabStyle);
+                    if (e.type == EventType.MouseDown && e.button == 0 && over && !on)
+                    {
+                        e.Use();
+                        PlayersOverlay.CancelDrag();
+                        _tab = tabs[i];
+                    }
+                }
+                float divX = panel.x + pad + sideW + pad;
+                GameLook.Box(new Rect(divX, top, 1, panel.yMax - pad - top), CoopLook.Line);
+
+                var body = new Rect(divX + pad, top, panel.xMax - pad - (divX + pad), panel.yMax - pad - top);
+                if (_tab == "PARTY") PlayersOverlay.Draw(body, Mathf.RoundToInt(font * PanelOptions.TextScale));
+                else if (_tab == "CHEATS") CoopSettingsPage.DrawCheats(body, font, e);
+                else CoopSettingsPage.DrawOptions(body, font, e);
+
+                // The corner button stays clickable over the window (the click catcher keeps the game's UI from the mouse).
+                if (CornerButton.Area.width > 0 && CornerButton.DrawIcon(CornerButton.Area)) close = true;
                 if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { e.Use(); close = true; }
-                // Nothing under the window takes the mouse while it is open.
-                if (e.isMouse || e.type == EventType.ScrollWheel) e.Use();
+                if (e.isMouse || e.type == EventType.ScrollWheel) e.Use(); // nothing under the window takes the mouse
                 if (close) Close();
             }
             catch (Exception ex)
@@ -138,8 +148,7 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         /// <summary>
         /// A full-screen, invisible uGUI image while the window is open: IMGUI's Event.Use stops only IMGUI, so without it a
-        /// click on a setting also pressed the game's own button under it (the ship's rooms, the battle HUD). The same
-        /// way Shared's FloatingPanel keeps clicks off the game.
+        /// click on the window also pressed the game's button under it.
         /// </summary>
         void Catch(bool on)
         {

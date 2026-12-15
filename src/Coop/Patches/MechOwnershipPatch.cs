@@ -72,7 +72,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host)) SendCoopState.Invoke(host, new object[] { s, map });
             Tell(combat, actor, name + " controls this Mech");
             Log.Info("Mech " + (slot + 1) + " (" + actor.DisplayName + ") given to " + name + " (" + playerId + ")");
-            BattleLog.Feed.Post(name + " takes command of " + actor.DisplayName + ".");
             return true;
         }
 
@@ -101,7 +100,7 @@ namespace Mods.BattletechUCU.Coop.Patches
 
     /// <summary>
     /// Each lance portrait's player, named above it in their colour (owner, 2026-12-12, MOD7-T60: "the players name beneath
-    /// each mech slot"; then "lets put the Playername above the pilot icon, below is overlapping the quick slot bar"). OwnerColorPatch notes where each portrait is every frame; CornerMenu draws the names (IMGUI).
+    /// each mech slot"; then "lets put the Playername above the pilot icon, below is overlapping the quick slot bar"). OwnerColorPatch notes where each portrait is every frame; CornerButton draws the names (IMGUI).
     /// </summary>
     internal static class PortraitNames
     {
@@ -169,7 +168,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 color.SetValue(frame, _colours[c], null);
                 // The player's name beneath the portrait, in their colour (owner, 2026-12-12, MOD7-T60).
                 if ((frame as Component)?.transform is RectTransform rt && rt.gameObject.activeInHierarchy)
-                    PortraitNames.Note(__instance, CornerIcons.ScreenRect(rt), CoopMenu.NameOf(owner), c);
+                    PortraitNames.Note(__instance, CornerButton.ScreenRect(rt), CoopMenu.NameOf(owner), c);
             }
             catch (Exception e)
             {

@@ -19,7 +19,7 @@ Before you start:
 Rules to keep while porting:
 - **Lockstep.** A co-op battle runs every order on every player's game. Anything that changes a battle (an ownership change, a cheat) must happen on every machine, in the same place in the order stream. The mod does it by having the host send a message and each game apply the same change; natively, make it an invocation in the order stream.
 - **Saves stay the game's own.** Nothing co-op goes into a save except UCU's own `CampaignCoopRecord`. Seats and the slot plan live in memory.
-- **Mouse only**, except ENTER and ESC for chat.
+- **Mouse only.**
 - **Don't override a choice UCU already offers**; extend it.
 - Port in the order below: each section stands alone, but the early ones are what the later ones build on.
 
@@ -129,36 +129,24 @@ Work feature by feature: port it, keep its tests, build, play it with two copies
 
 **Native:** mirror every conversation, and give the host alone the answers.
 
-## 7. The battle log and the one chat
-
-**What players get:** every shot, hit chance, hit location, damage, move, crit, destroyed part, injury and round, one line each, with each player's name and colour. ENTER opens a chat line.
-
-**Mod:** `src\Coop\BattleLog\`
-- `CombatFeed.cs`: read-only listeners on `MessageCenter`. Hit chance is caught while `AttackSequence.GenerateHitInfo` runs (`HitChanceScopePatch`).
-- `LogRules.cs`: the wording, tested in `tests\BattleLog\LogRulesTests`.
-- `LogWindow.cs`: the window.
-- `Chat.cs`: rides UCU's `ChatMessage`, relayed by `CampaignSessionHost.RelayChat`, and hides UCU's own chat boxes (`HideUcuChatPatch`, `CombatChatOffPatch`, `CombatChatMessagesOffPatch`).
-
-**Native:** a combat log panel in UCU's HUD fed by the same messages, and UCU's chat drawn in it.
-
-## 8. The party and settings windows
+## 7. The party and settings window
 
 **What players get:**
-- Two icons in the upper-right corner, hidden until pointed at: PLAYERS (the party) and SEAMLESS COOP (settings). They open one centred window.
-- PLAYERS lists:
+- One always-visible button in the upper-right corner, left of the game's own corner buttons, with the mod's icon. It opens SEAMLESS COOP, one centred window laid out like the game's Settings, with tabs PARTY, OPTIONS and CHEATS (host only).
+- PARTY lists:
   - the players and their Steam ids;
   - under each player, their slots (the host drags a slot onto a player, and a line marks where it lands);
   - STEAM INVITE, YOUR ADDRESS (copies the Steam id for Direct Address), STOP WAITING and KICK.
 - A MANUAL of popups at the main menu, titled "Seamless Coop v" plus the UCU release.
 
 **Mod:**
-- `CornerMenu.cs`, `CornerIcons.cs`, `SeamlessCoopScreen.cs`, `PlayersOverlay.cs`, `CoopSettingsPage.cs`.
+- `CornerButton.cs`, `SeamlessCoopScreen.cs`, `PlayersOverlay.cs`, `CoopSettingsPage.cs`.
 - `CoopHelpPatch.cs`: `CoopManual`; its text is `CoopRules.InfoPages`.
 - `CoopLook.cs`: the game's palette and fonts.
 
-**Native:** fold PLAYERS into UCU's own MULTIPLAYER panel, and the MANUAL into UCU's help. The mod's IMGUI windows exist only because a mod can't add to UCU's panels cleanly; UCU should use its own UI.
+**Native:** fold PARTY into UCU's own MULTIPLAYER panel, and the MANUAL into UCU's help. The mod's IMGUI windows exist only because a mod can't add to UCU's panels cleanly; UCU should use its own UI.
 
-## 9. Host cheats
+## 8. Host cheats
 
 **Mod:**
 - `WinMissionPatch.cs`: WIN MISSION completes every objective, as the game's debug does, takes enemy pilots out so the salvage is full, and pays the top of each slider (`MaxRewardsPatch` on `Contract.CompleteContract`).
@@ -170,11 +158,11 @@ Work feature by feature: port it, keep its tests, build, play it with two copies
 
 **Native:** a host-only debug menu. In battle each cheat should be an invocation, so lockstep holds without a side message.
 
-## 10. Small things
+## 9. Small things
 
 - `SkipIntrosPatch.cs`: turns on UCU's `BattleTech.SkipIntro.Enabled` by default.
 - `SkirmishGatePatch.cs`: a skirmish started while a party waits at the main menu plays alone. Skirmish is otherwise left untouched.
-- `CoopMenuButtonPatch`: hides UCU's MULTIPLAYER button in the campaign's Esc menu. Natively, PLAYERS is that menu, so this goes away.
+- `CoopMenuButtonPatch`: hides UCU's MULTIPLAYER button in the campaign's Esc menu. Natively, PARTY is that menu, so this goes away.
 
 ## The mod's host-to-guest messages
 

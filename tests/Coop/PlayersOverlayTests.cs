@@ -18,7 +18,7 @@ public class PlayersOverlayTests
 
     [TestCase(true, false, true, false, 1, TestName = "alone, not hosting yet")]
     [TestCase(true, true, true, false, 1, TestName = "hosting alone")]
-    public void AlwaysShownLikeTheBattleLog(bool enabled, bool session, bool inGame, bool loading, int players) =>
+    public void AlwaysShown(bool enabled, bool session, bool inGame, bool loading, int players) =>
         Assert.That(CoopRules.ShowPlayersOverlay(enabled, session, inGame, loading, players), Is.True);
 
     [TestCase(false, true, true, false, 2, TestName = "setting off")]

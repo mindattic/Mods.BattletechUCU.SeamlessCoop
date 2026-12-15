@@ -105,7 +105,6 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (Time.unscaledTime - RejoinSince[id] > 3f && RejoinTold.Add(id))
                 {
                     Log.Info("rejoin waits on a turn boundary: " + name);
-                    BattleLog.Feed.Post(CoopRules.RejoiningText(name));
                     // On screen too, the LOG being off by default (owner, 2026-12-12, MOD7-T57): over the host's first Mech.
                     try
                     {

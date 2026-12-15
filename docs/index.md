@@ -17,16 +17,15 @@ title: Seamless Coop
 ## Play
 
 1. **Host:** load a Campaign or Career save. Hosting starts by itself on the ship or in a mission.
-2. **Invite:** in Steam, right-click a friend > Invite to Game, or point at the upper-right corner, open PLAYERS and press **STEAM INVITE** (**YOUR ADDRESS** copies the Steam id a friend types into UCU's CAMPAIGN > MULTIPLAYER > DIRECT ADDRESS). Friends are let in by themselves, even mid-battle.
-3. **Who controls which Mech:** the lance slots M1-M4 are dealt by how many are playing (two players: P1 M1-M2, P2 M3-M4; three: P1 M1-M2, P2 M3, P3 M4; four: one each). The host drags a slot onto a player in PLAYERS, or uses UCU's OWNER button on the lance screen.
+2. **Invite:** in Steam, right-click a friend > Invite to Game, or click the mod's button in the upper-right corner, open PARTY and press **STEAM INVITE** (**YOUR ADDRESS** copies the Steam id a friend types into UCU's CAMPAIGN > MULTIPLAYER > DIRECT ADDRESS). Friends are let in by themselves, even mid-battle.
+3. **Who controls which Mech:** the lance slots M1-M4 are dealt by how many are playing (two players: P1 M1-M2, P2 M3-M4; three: P1 M1-M2, P2 M3, P3 M4; four: one each). The host drags a slot onto a player in PARTY, or uses UCU's OWNER button on the lance screen.
 4. **The mission:** each friend with a slot presses READY; the host's button becomes DEPLOY. Afterwards every Mech, its damage, MechWarrior and salvage come home to the host's company.
 5. **On the ship** everyone has every screen; only the host answers conversations. Anyone may save into their own folder; saves stay the game's own.
 6. **The team stays together:** when the host loads a save, finishes a mission, leaves a battle by loading a ship save or goes to the main menu, everyone follows. A friend who drops out rejoins by themselves.
 
 ## On screen
 
-- **Upper right**, hidden until you point at it: the players icon (PLAYERS, the party), the cog (SEAMLESS COOP, the settings) and the chat icon (the LOG on and off).
-- **The LOG**: every shot, hit chance, hit location, damage and move with each player's name and colour, and the party chat (ENTER). See-through; point at it to move, size or close it.
+- **Upper right**, always visible: one button with the mod's icon (a hexagon ring with four diamond pips), left of the game's own corner buttons. It opens SEAMLESS COOP, a window laid out like the game's Settings, with tabs **PARTY** (players, slots, invite), **OPTIONS** and **CHEATS** (host only).
 - **The MANUAL** (OPEN MANUAL in SEAMLESS COOP) explains it all.
 
 ## Cheats (host)

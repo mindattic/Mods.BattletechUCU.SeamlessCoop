@@ -168,9 +168,9 @@ public class FourPlayerTests
     [Test]
     public void TheTextsCountEveryone()
     {
-        Assert.That(CoopRules.LanceText(4), Is.EqualTo("Player 1 has Mechs 1-4; Players 2-4 watch until given a slot (PLAYERS, the players icon)"));
+        Assert.That(CoopRules.LanceText(4), Is.EqualTo("Player 1 has Mechs 1-4; Players 2-4 watch until given a slot (SEAMLESS COOP > PARTY)"));
         LanceSplit.SetPlanned(3, SlotOwner.Player3);
-        Assert.That(CoopRules.LanceText(4), Is.EqualTo("Player 1 has Mechs 1-3; Player 3 has Mechs 4; Players 2, 4 watch until given a slot (PLAYERS, the players icon)"));
+        Assert.That(CoopRules.LanceText(4), Is.EqualTo("Player 1 has Mechs 1-3; Player 3 has Mechs 4; Players 2, 4 watch until given a slot (SEAMLESS COOP > PARTY)"));
         Assert.That(CoopRules.GuestGetsText(true), Does.Contain("Player 3: 4").And.Contain("between Mech turns").And.Contain("spectates"));
         Assert.That(CoopRules.HelpText(1, false, 4), Does.Contain("purple = P3").And.Contain("green = P4"));
     }

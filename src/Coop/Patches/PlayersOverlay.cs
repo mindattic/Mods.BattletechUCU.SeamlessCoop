@@ -11,7 +11,7 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// PLAYERS, the party page, drawn in the centred window (SeamlessCoopScreen, opened from CornerMenu's players icon; owner, 2026-12-12: "it controls all multiplayer setup; whoever fields the
+    /// PLAYERS, the party page, drawn in the centred window (SeamlessCoopScreen, the PARTY tab, opened from the corner button; owner, 2026-12-12: "it controls all multiplayer setup; whoever fields the
     /// Mechs doesn't matter, what is configured in PLAYERS determines which player controls which Mech"). It lists
     /// the players here (P1-P4 in their colours, names, Steam ids) and under each the lance slots M1-M4 they control (the
     /// lance plan, LanceSplit), named by the Mech in the slot where the game knows it: on the lance screen the Mech placed
@@ -336,10 +336,9 @@ namespace Mods.BattletechUCU.Coop.Patches
         void CopyAddress()
         {
             string id = WaitingRoom.MySteamId();
-            if (string.IsNullOrEmpty(id)) { CoopHelp.Show("PLAYERS", "Steam isn't running, so there is no Steam id to give. Start the game from Steam."); return; }
+            if (string.IsNullOrEmpty(id)) { CoopHelp.Show("PARTY", "Steam isn't running, so there is no Steam id to give. Start the game from Steam."); return; }
             GUIUtility.systemCopyBuffer = id;
             _copiedUntil = Time.unscaledTime + 2f;
-            BattleLog.Feed.Post(CoopRules.AddressCopiedText(id));
             Log.Info("YOUR ADDRESS copied (this game's Steam id)");
         }
 

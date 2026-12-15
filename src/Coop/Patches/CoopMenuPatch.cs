@@ -194,7 +194,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (CampaignPermissions.IsClient && CampaignSessionHost.Active == null) return; // the host decides
             if (!LanceSplit.SetPlanned(slot, who)) return;
             Log.Info("lance plan: M" + (slot + 1) + " goes to P" + (int)who + " (" + CoopRules.PlanText() + ")");
-            BattleLog.Feed.Post("M" + (slot + 1) + " is now P" + (int)who + "'s.");
             CoopSync.SendPlan();
             PlayersChanged();
         }
@@ -206,7 +205,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             LanceSplit.SetPlan(plan);
             if (CoopRules.PlanLetters(LanceSplit.Plan) == before) return;
             Log.Info("lance plan (" + why + "): " + CoopRules.PlanText());
-            BattleLog.Feed.Post("Lance dealt (" + why + "): " + CoopRules.PlanText() + ".");
             CoopSync.SendPlan();
             PlayersChanged();
         }

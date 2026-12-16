@@ -51,6 +51,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         {
             if (PlayerWhere.Receive(payload)) return true;
             if (ConversationPicks.Receive(payload)) return true;
+            if (VideoSkip.Receive(payload)) return true;
             if (CoopRules.DecodeColourPick(payload, out string picker, out int colour))
             {
                 ColourInbox.Enqueue(new KeyValuePair<string, int>(picker, colour));

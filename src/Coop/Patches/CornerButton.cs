@@ -280,6 +280,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 GameInstance game = UnityGameInstance.BattleTechGame;
                 if (game?.Combat != null && Event.current.type == EventType.Repaint) { CoopLook.Begin(); PlayerIntents.DrawTargets(); WaitingRoom.DrawBanner(); }
+                if (game?.Combat == null && game?.Simulation != null && Event.current.type == EventType.Repaint) { CoopLook.Begin(); VideoSkip.Draw(); }
                 if (_copy != null || SeamlessCoopScreen.IsOpen || Area.width <= 0) return; // the open window draws it itself
                 GUI.depth = -50;
                 if (DrawIcon(Area)) SeamlessCoopScreen.Toggle();

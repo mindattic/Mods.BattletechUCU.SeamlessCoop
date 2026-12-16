@@ -1669,6 +1669,39 @@ namespace Mods.BattletechUCU.Coop
             return index < labels.Count ? index : -1;
         }
 
+        /// <summary>
+        /// A story video skips only when everyone watching it skips (MOD7-T88, owner 2026-12-16: "skipping FMV, it should be
+        /// a unanimous choice"): <c>ccoop|skip|v1|player|video|state</c>, state watch (playing, resent every few seconds),
+        /// skip (pressed ESC) or done (it ended here).
+        /// </summary>
+        public static string EncodeSkip(string player, string video, string state) =>
+            SyncPrefix + "skip|v1|" + Uri.EscapeDataString(player ?? "") + "|" + Uri.EscapeDataString(video ?? "") + "|" + (state ?? "");
+
+        public static bool DecodeSkip(string payload, out string player, out string video, out string state)
+        {
+            player = video = state = null;
+            const string head = SyncPrefix + "skip|v1|";
+            if (payload == null || !payload.StartsWith(head, StringComparison.Ordinal)) return false;
+            string[] f = payload.Substring(head.Length).Split('|');
+            if (f.Length != 3) return false;
+            try { player = Uri.UnescapeDataString(f[0]); video = Uri.UnescapeDataString(f[1]); }
+            catch { return false; }
+            state = f[2];
+            return player.Length > 0 && video.Length > 0 && (state == "watch" || state == "skip" || state == "done");
+        }
+
+        /// <summary>The video ends early: everyone still watching it has pressed skip (one watcher alone skips at once).</summary>
+        public static bool SkipNow(ICollection<string> watching, ICollection<string> skipping) =>
+            watching != null && skipping != null && watching.Count > 0 && watching.All(skipping.Contains);
+
+        /// <summary>The line over a video while a skip is wanted: who is ready and who it waits for, by seat (P1-P4).</summary>
+        public static string SkipText(IEnumerable<int> ready, IEnumerable<int> waiting)
+        {
+            string Seats(IEnumerable<int> s) => string.Join(", ", s.OrderBy(n => n).Select(n => "P" + n).ToArray());
+            string w = Seats(waiting ?? Enumerable.Empty<int>());
+            return "SKIP (ESC): " + Seats(ready ?? Enumerable.Empty<int>()) + " READY" + (w.Length > 0 ? " · WAITING FOR " + w : "");
+        }
+
         /// <summary>An answer's words without markup, case or extra spaces, for comparing screens.</summary>
         public static string PlainAnswer(string text)
         {

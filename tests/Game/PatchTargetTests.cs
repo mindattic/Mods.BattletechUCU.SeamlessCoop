@@ -141,6 +141,8 @@ public class PatchTargetTests
             "WireTextPopupPatch", "WireTextTypedPopupPatch",
             // 2026-12-16: a guest's answer click in a ship event is their pick, a square in their colour (MOD7-T87)
             "GuestEventPickPatch",
+            // 2026-12-16: a story video skips only when everyone watching skips (MOD7-T88)
+            "StoryVideoStartPatch", "VideoSkipVotePatch",
             // 2026-12-15: nothing under SEAMLESS COOP takes the mouse, wheel or ESC (MOD7-T69)
             "CombatInputPatch", "CombatInputBlockedPatch", "CameraInputPatch", "EscapePatch",
             "JoinedHostPatch",

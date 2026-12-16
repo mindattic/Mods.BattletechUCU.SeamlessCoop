@@ -79,6 +79,23 @@ public class WinAndLeaveTests
         Assert.That(CoopRules.PlainAnswer("<b>Flank</b>  them."), Is.EqualTo("flank them."));
     }
 
+    [Test]
+    public void AVideoSkipsOnlyWhenEveryoneWatchingSkips()
+    {
+        string wire = CoopRules.EncodeSkip("second-player-player-2", "Video/intro_cinematic", "skip");
+        Assert.That(CoopRules.DecodeSkip(wire, out string player, out string video, out string state), Is.True);
+        Assert.That((player, video, state), Is.EqualTo(("second-player-player-2", "Video/intro_cinematic", "skip")));
+        Assert.That(CoopRules.DecodeSkip(CoopRules.EncodeSkip("p", "v", "maybe"), out _, out _, out _), Is.False);
+
+        Assert.That(CoopRules.SkipNow(new[] { "host" }, new[] { "host" }), Is.True, "one watcher alone skips at once");
+        Assert.That(CoopRules.SkipNow(new[] { "host", "p2" }, new[] { "host" }), Is.False);
+        Assert.That(CoopRules.SkipNow(new[] { "host", "p2" }, new[] { "p2", "host" }), Is.True);
+        Assert.That(CoopRules.SkipNow(new string[0], new string[0]), Is.False);
+
+        Assert.That(CoopRules.SkipText(new[] { 2 }, new[] { 3, 1 }), Is.EqualTo("SKIP (ESC): P2 READY · WAITING FOR P1, P3"));
+        Assert.That(CoopRules.SkipText(new[] { 1, 2 }, new int[0]), Is.EqualTo("SKIP (ESC): P1, P2 READY"));
+    }
+
     /// <summary>MOD7-T83: a camera position the room lacks is skipped (it threw and left a guest's Mech Lab on screen).</summary>
     [Test] public void ACameraPositionTheRoomLacksIsSkipped()
     {

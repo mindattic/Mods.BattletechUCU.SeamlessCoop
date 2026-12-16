@@ -146,28 +146,17 @@ namespace Mods.BattletechUCU.Coop.Patches
         static string _banner;
         static float _bannerUntil;
         static bool _bannerHost;
-        static GUIStyle _bannerStyle;
 
         /// <summary>
         /// The joining notice as a steady line at the top of the battle screen, for every player while the join waits (the
         /// floating text over a Mech lasts seconds, and at a round's start nobody is acting, so it was easy to miss). The
         /// host clears it once nobody waits on a turn; on a guest it lapses 20 s after the host's last notice.
         /// </summary>
-        internal static void DrawBanner()
-        {
-            if (_banner == null || Time.unscaledTime > _bannerUntil) return;
-            int size = Mathf.Max(12, Screen.height / 55);
-            if (_bannerStyle == null || _bannerStyle.fontSize != size)
-                _bannerStyle = new GUIStyle(CoopLook.Label) { alignment = TextAnchor.MiddleCenter, fontSize = size, wordWrap = false };
-            var r = new Rect(0, Screen.height * 0.085f, Screen.width, size * 1.6f);
-            _bannerStyle.normal.textColor = new Color(0f, 0f, 0f, 0.8f);
-            GUI.Label(new Rect(r.x + 1, r.y + 1, r.width, r.height), _banner, _bannerStyle);
-            _bannerStyle.normal.textColor = Color.white;
-            GUI.Label(r, _banner, _bannerStyle);
-        }
+        internal static string ShownBanner(GameInstance game) =>
+            game?.Combat != null && _banner != null && Time.unscaledTime <= _bannerUntil ? _banner : null;
 
         /// <summary>The notice over the Mech acting now (the one whose turn the joiner waits for), else over this player's
-        /// first Mech, and on the steady line at the top (DrawBanner).</summary>
+        /// first Mech, and on the steady line at the top (ShownBanner).</summary>
         static void ShowJoining(CombatGameState combat, string name)
         {
             _banner = CoopRules.RejoiningText(name);

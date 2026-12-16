@@ -62,6 +62,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             ("conversation picks", ConversationPicks.Tick),
             ("video skip", VideoSkip.Tick),
             ("joining notices", WaitingRoom.TickJoining),
+            ("screen lines", ScreenLine.Tick),
             ("connected notices", g => { while (Connected.TryDequeue(out string name)) Announce(g, CoopRules.ConnectedText(name, g.Combat != null)); }),
             ("leavers", WatchLeavers),
             ("co-op notices", g => { while (CoopSync.Notices.TryDequeue(out string notice)) CoopHelp.Show("CO-OP", notice); }),

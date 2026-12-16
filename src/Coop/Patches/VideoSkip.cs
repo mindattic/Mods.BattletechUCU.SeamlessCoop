@@ -34,7 +34,6 @@ namespace Mods.BattletechUCU.Coop.Patches
         static string _video, _line;
         static bool _skipping, _stopped, _failed;
         static float _sentAt;
-        static GUIStyle _style;
 
         /// <summary>A story video started playing on this screen (the host's PlayVideo, a guest's replay).</summary>
         internal static void Started(string video)
@@ -140,19 +139,8 @@ namespace Mods.BattletechUCU.Coop.Patches
             return ready.Count == 0 ? null : CoopRules.SkipText(ready, waiting);
         }
 
-        /// <summary>OnGUI, on repaint (CornerButton): the line across the foot of the video.</summary>
-        internal static void Draw()
-        {
-            if (_line == null || _video == null) return;
-            int size = Mathf.Max(12, Screen.height / 55);
-            if (_style == null || _style.fontSize != size)
-                _style = new GUIStyle(CoopLook.Label) { alignment = TextAnchor.MiddleCenter, fontSize = size, wordWrap = false };
-            var r = new Rect(0, Screen.height * 0.9f, Screen.width, size * 1.6f);
-            _style.normal.textColor = new Color(0f, 0f, 0f, 0.8f);
-            GUI.Label(new Rect(r.x + 1, r.y + 1, r.width, r.height), _line, _style);
-            _style.normal.textColor = Color.white;
-            GUI.Label(r, _line, _style);
-        }
+        /// <summary>The line across the foot of the video (ScreenLine draws it); null while nobody wants to skip.</summary>
+        internal static string ShownLine => _failed || _video == null ? null : _line;
     }
 
     /// <summary>The host's story videos (SimGameState.PlayVideo) and a guest's replays of them (PlayStoryVideo).</summary>

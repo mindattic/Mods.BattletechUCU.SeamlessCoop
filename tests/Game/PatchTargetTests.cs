@@ -128,7 +128,7 @@ public class PatchTargetTests
             // 2026-12-15: what each player is preparing, over their portraits (MOD7-T71)
             "IntentSelectionPatch", "IntentHostPatch",
             // 2026-12-15: the intent label in the portrait name's font (MOD7-T73); the others' move dots in the game's UI pass (MOD7-T78)
-            "PortraitIntentPatch", "MoveDotDrawPatch",
+            "PortraitIntentPatch", "MoveDotDrawPatch", "IdleReticlePatch",
             // 2026-12-16: the Mech Bay shows who is editing a Mech (UCU's Mech Lab locks, MOD7-T81)
             "MechBayLockRowPatch", "HostScrapClaimPatch", "GuestScrapClaimPatch",
             // 2026-12-16: a guest's Mech Lab closes cleanly and isn't covered by the ship's panels (MOD7-T83)

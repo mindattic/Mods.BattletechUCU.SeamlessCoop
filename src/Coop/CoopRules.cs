@@ -976,43 +976,40 @@ namespace Mods.BattletechUCU.Coop
         }
 
         /// <summary>
-        /// What a player is preparing with their selected Mech, from the game's selection state (owner, 2026-12-15, MOD7-T71,
-        /// MOD7-T73: "the same font but player color with some black outline saying 'Prep: Move' or 'Prep: Attack' or 'Prep:
-        /// Precision Strike' etc, so you know exactly what every other player and mech are about to do"; "use small words for
-        /// 'Precision strike' like 'PREP: STRIKE' or 'PREP: VIGIL'"): "Prep: Move", one short word. action is the game's own
-        /// name for an ability's button: its last word names it ("Artillery Strike" = "Prep: Strike"). Null for a state that
-        /// plans nothing (no Mech picked yet).
+        /// What a player is preparing with their selected Mech, from the game's selection state (owner, 2026-12-15, MOD7-T71;
+        /// 2026-12-16, MOD7-T85: "instead of 'PREP' lets just call them 'MOVE', 'SPRINT', 'ATTACK', 'PRECISION STRIKE',
+        /// 'VIGILANCE', etc; simplified and if need be font scaled down so that the total width is equal to or lesser pixels
+        /// than the mech pilots portrait"): the action's whole name in capitals. action is the game's own name for an
+        /// ability's button ("Artillery Strike" = "ARTILLERY STRIKE"). Null for a state that plans nothing (no Mech picked yet).
         /// </summary>
         public static string IntentText(string selectionState, string action = null)
         {
-            string named = Prep(action);
             switch (selectionState)
             {
-                case "SelectionStateMove": case "SelectionStateShadowMove": return "Prep: Move";
-                case "SelectionStateMoveBackward": return "Prep: Reverse";
-                case "SelectionStateSprint": return "Prep: Sprint";
-                case "SelectionStateJump": return "Prep: Jump";
-                case "SelectionStateFire": case "SelectionStateFireMulti": return "Prep: Attack";
-                case "SelectionStateMoraleAttack": return "Prep: Strike"; // Precision Strike
-                case "SelectionStateConfirmMorale": return "Prep: Vigil"; // Vigilance
-                case "SelectionStateSensorLock": return "Prep: Lock";
-                case "SelectionStateActiveProbe": return "Prep: Probe";
-                case "SelectionStateCoolantVent": return "Prep: Vent";
-                case "SelectionStateDoneWithMech": return "Prep: Brace";
-                case "SelectionStateEject": return "Prep: Eject";
+                case "SelectionStateMove": case "SelectionStateShadowMove": return "MOVE";
+                case "SelectionStateMoveBackward": return "REVERSE";
+                case "SelectionStateSprint": return "SPRINT";
+                case "SelectionStateJump": return "JUMP";
+                case "SelectionStateFire": case "SelectionStateFireMulti": return "ATTACK";
+                case "SelectionStateMoraleAttack": return "PRECISION STRIKE";
+                case "SelectionStateConfirmMorale": return "VIGILANCE";
+                case "SelectionStateSensorLock": return "SENSOR LOCK";
+                case "SelectionStateActiveProbe": return "ACTIVE PROBE";
+                case "SelectionStateCoolantVent": return "COOLANT VENT";
+                case "SelectionStateDoneWithMech": return "BRACE";
+                case "SelectionStateEject": return "EJECT";
                 case "SelectionStateAbilityInstant":
                 case "SelectionStateMWTargetSingleAlly": case "SelectionStateMWTargetSingleEnemy":
                 case "SelectionStateCommandInstant": case "SelectionStateCommandSpawnTarget":
                 case "SelectionStateCommandTargetSingleAlly": case "SelectionStateCommandTargetSingleEnemy":
                 case "SelectionStateCommandTargetSinglePoint": case "SelectionStateCommandTargetTwoPoints":
-                    return named;
+                    return ActionWords(action);
                 default: return null;
             }
         }
 
-        /// <summary>"Prep: " and the last word of a button's name, cleaned of markup and the message separator, at most 12
-        /// letters; null if none.</summary>
-        static string Prep(string action)
+        /// <summary>A button's name in capitals, cleaned of markup and the message separator, at most 24 letters; null if none.</summary>
+        static string ActionWords(string action)
         {
             if (string.IsNullOrEmpty(action)) return null;
             var sb = new System.Text.StringBuilder();
@@ -1024,11 +1021,75 @@ namespace Mods.BattletechUCU.Coop
                 if (tag || c == '|' || char.IsControl(c)) continue;
                 sb.Append(c);
             }
-            string[] words = sb.ToString().Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length == 0) return null;
-            string name = words[words.Length - 1];
-            if (name.Length > 12) name = name.Substring(0, 12);
-            return "Prep: " + name;
+            string name = string.Join(" ", sb.ToString().Split((char[])null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
+            if (name.Length == 0) return null;
+            return name.Length > 24 ? name.Substring(0, 24).TrimEnd() : name;
+        }
+
+        // ---- What a player is aiming at (owner, 2026-12-16, MOD7-T85: "like the moving dot for other players mechs you can also
+        // draw a pulsing aim icon at the enemy a player is targeting in the Attack or Precision Strike phase so you know what
+        // other players are planning"; "self targets should also be drawn on themselves with the same effect that their
+        // self-use uses, the difference is other players see these effects in their team color")
+
+        /// <summary>Whom a selection state's action lands on: "target" (the combatant the player has picked: an attack,
+        /// Precision Strike, Sensor Lock, a single-target ability), "self" (the Mech itself: Brace, Vigilance, Coolant Vent,
+        /// Eject, an instant ability), or null (a move, a spot on the ground, or nothing).</summary>
+        public static string TargetOf(string selectionState)
+        {
+            switch (selectionState)
+            {
+                case "SelectionStateFire": case "SelectionStateFireMulti": case "SelectionStateMoraleAttack":
+                case "SelectionStateSensorLock": case "SelectionStateActiveProbe":
+                case "SelectionStateMWTargetSingleAlly": case "SelectionStateMWTargetSingleEnemy":
+                case "SelectionStateCommandTargetSingleAlly": case "SelectionStateCommandTargetSingleEnemy":
+                    return "target";
+                case "SelectionStateDoneWithMech": case "SelectionStateConfirmMorale": case "SelectionStateCoolantVent":
+                case "SelectionStateEject": case "SelectionStateAbilityInstant": case "SelectionStateCommandInstant":
+                    return "self";
+                default: return null;
+            }
+        }
+
+        /// <summary>A player's target for one Mech: "ccoop|target|player|mech|combatant"; an empty combatant clears it.</summary>
+        public static string EncodeTarget(string playerId, string actorGuid, string targetGuid)
+        {
+            if (!SafeField(playerId) || !SafeField(actorGuid) || (targetGuid ?? "").IndexOf('|') >= 0 || (targetGuid ?? "").Length > 128) return null;
+            return SyncPrefix + "target|" + playerId + "|" + actorGuid + "|" + (targetGuid ?? "");
+        }
+
+        /// <summary>Reads EncodeTarget: { player, mech, combatant } (combatant "" clears), or null if it isn't one.</summary>
+        public static string[] DecodeTarget(string payload)
+        {
+            const string head = SyncPrefix + "target|";
+            if (payload == null || !payload.StartsWith(head, StringComparison.Ordinal)) return null;
+            string[] f = payload.Substring(head.Length).Split('|');
+            if (f.Length != 3 || !SafeField(f[0]) || !SafeField(f[1]) || f[2].Length > 128) return null;
+            return f;
+        }
+
+        /// <summary>The aim marker's shape, a pixel of a size x size image (y down): fill 0..1 (a ring and four ticks pointing
+        /// in) and outline 0..1 (the same shape grown, for its black edge; the fill sits on it).</summary>
+        public static void AimMarkCoverage(int x, int y, int size, out float fill, out float outline)
+        {
+            fill = outline = 0f;
+            if (size <= 0 || x < 0 || y < 0 || x >= size || y >= size) return;
+            int f = 0, o = 0;
+            for (int sy = 0; sy < 4; sy++)
+                for (int sx = 0; sx < 4; sx++)
+                {
+                    double u = ((x + (sx + 0.5) / 4.0) / size) * 2 - 1, v = ((y + (sy + 0.5) / 4.0) / size) * 2 - 1;
+                    if (InAimMark(u, v, 0)) f++;
+                    if (InAimMark(u, v, 0.07)) o++;
+                }
+            fill = f / 16f; outline = o / 16f;
+        }
+
+        static bool InAimMark(double u, double v, double grow)
+        {
+            double r = Math.Sqrt(u * u + v * v), au = Math.Abs(u), av = Math.Abs(v);
+            if (r >= 0.58 - grow && r <= 0.72 + grow) return true; // the ring
+            double half = 0.05 + grow, from = 0.34 - grow, to = 0.88 + grow;
+            return (au <= half && av >= from && av <= to) || (av <= half && au >= from && au <= to); // the ticks
         }
 
         /// <summary>A player's intent for one Mech, sent to the host and from the host to everyone: "ccoop|intent|player|mech|text";
@@ -1053,6 +1114,12 @@ namespace Mods.BattletechUCU.Coop
 
         // ---- Where a player is about to move (owner, 2026-12-15, MOD7-T78: "if another player is on move or sprint and they
         // are selecting a place, highlight that place with an outline in their color so people can share where they plan to move")
+
+        /// <summary>Whether this player may still plan with a Mech (owner, 2026-12-16, MOD7-T85: "when my mechs are used and I
+        /// cant do anything the move icon in my color still appears ... there are no movement dots when a mechs turn is
+        /// over"): theirs, not yet done this round, and its phase. Otherwise no movement reticle, label, dot or marker.</summary>
+        public static bool CanPlanWith(bool mine, bool activatedThisRound, bool availableThisPhase) =>
+            mine && !activatedThisRound && availableThisPhase;
 
         /// <summary>The selection states that pick a spot to move to.</summary>
         public static bool PicksASpot(string selectionState) =>

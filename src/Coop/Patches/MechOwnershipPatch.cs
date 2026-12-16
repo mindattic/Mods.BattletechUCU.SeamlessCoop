@@ -155,7 +155,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             rt.anchorMin = new Vector2(0.5f, 1f);
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.sizeDelta = new Vector2(width * 1.2f, size * 1.3f);
+            rt.sizeDelta = new Vector2(width, size * 1.3f); // never wider than the portrait: neighbours' labels never overlap (MOD7-T85)
             rt.anchoredPosition = new Vector2(0f, size * 0.25f);
 
             var label = go.AddComponent<TMPro.TextMeshProUGUI>();
@@ -166,10 +166,10 @@ namespace Mods.BattletechUCU.Coop.Patches
             label.richText = false;
             label.raycastTarget = false;
             label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
-            label.overflowMode = TMPro.TextOverflowModes.Ellipsis; // too long: shrunk to 60%, then "…" (never scrolls)
+            label.overflowMode = TMPro.TextOverflowModes.Ellipsis; // too long: shrunk to fit the portrait ("PRECISION STRIKE"), then "…" (never scrolls)
             label.enableAutoSizing = true;
             label.fontSizeMax = size;
-            label.fontSizeMin = size * 0.6f;
+            label.fontSizeMin = size * 0.35f;
             label.fontSize = size;
             label.alignment = TMPro.TextAlignmentOptions.Bottom;
             // The black outline: on this label's own copy of the font material, so the game's text keeps its look.

@@ -28,6 +28,9 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// Guests send theirs to the host (UCU's campaign request channel, "ccoop|intent|"), the host to everyone.
     /// The local player's own movement circles take their seat colour (TintReticles). While a player picks a spot to move
     /// to, the others see one copy of the game's movement dot there, in that player's colour, pulsing (MOD7-T78, "ccoop|aim|").
+    /// While a player aims an action at a combatant (Attack, Precision Strike, Sensor Lock, a single-target ability), or at
+    /// their own Mech (Brace, Vigilance, Coolant Vent, an instant ability), the others see a pulsing aim marker on it in that
+    /// player's colour (MOD7-T85, "ccoop|target|", DrawTargets).
     /// </summary>
     internal static class PlayerIntents
     {
@@ -52,6 +55,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                 ColourInbox.Enqueue(new KeyValuePair<string, int>(picker, colour));
                 return true;
             }
+            string[] target = CoopRules.DecodeTarget(payload);
+            if (target != null) { TargetInbox.Enqueue(target); return true; }
             if (CoopRules.DecodeAim(payload, out string player, out string actor, out float[] spot))
             {
                 AimInbox.Enqueue(new Aim { Owner = player, Actor = actor, Spot = spot });
@@ -77,6 +82,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (ByActor.Count > 0 || _sentActor != null) { ByActor.Clear(); _sentActor = _sentText = null; }
                 while (Inbox.TryDequeue(out _)) { }
                 while (AimInbox.TryDequeue(out _)) { }
+                while (TargetInbox.TryDequeue(out _)) { }
+                Targets.Clear(); _targetActor = _targetSent = null;
                 ClearMarks();
                 _aimActor = null;
                 Selection = null;
@@ -93,8 +100,14 @@ namespace Mods.BattletechUCU.Coop.Patches
                 ShowMark(combat, a);
                 if (hosting) Forward(CoopRules.EncodeAim(a.Owner, a.Actor, a.Spot));
             }
+            while (TargetInbox.TryDequeue(out string[] t))
+            {
+                ShowTarget(combat, t[0], t[1], t[2]);
+                if (hosting) Forward(CoopRules.EncodeTarget(t[0], t[1], t[2]));
+            }
             SendMine(combat, hosting);
             SendMyAim(combat, hosting);
+            SendMyTarget(combat, hosting);
             KeepMarks(combat);
             TintReticles(combat);
         }
@@ -122,7 +135,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (string.IsNullOrEmpty(me)) return;
             SelectionState state = Selection?.ActiveState;
             AbstractActor actor = state?.SelectedActor;
-            string text = actor != null && MechOwnership.OwnerIdOf(combat, actor) == me ? CoopRules.IntentText(state.GetType().Name, ActionName(state)) : null;
+            string text = CanPlan(combat, actor, me) ? CoopRules.IntentText(state.GetType().Name, ActionName(state)) : null;
             string guid = text != null ? actor.GUID : null;
             bool changed = guid != _sentActor || text != _sentText;
             if (!changed && (text == null || Time.unscaledTime - _sentAt < Refresh)) return;
@@ -130,6 +143,11 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (guid != null) Send(me, guid, text, hosting);
             _sentActor = guid; _sentText = text; _sentAt = Time.unscaledTime;
         }
+
+        /// <summary>This player's Mech that can still act this phase (CoopRules.CanPlanWith).</summary>
+        internal static bool CanPlan(CombatGameState combat, AbstractActor actor, string me) =>
+            actor != null && !string.IsNullOrEmpty(me) &&
+            CoopRules.CanPlanWith(MechOwnership.OwnerIdOf(combat, actor) == me, actor.HasActivatedThisRound, actor.IsAvailableThisPhase);
 
         /// <summary>The game's own name for the ability behind a state (an artillery strike); null for the plain and morale
         /// buttons (move, fire, Precision Strike...), which have their own short words.</summary>
@@ -204,8 +222,9 @@ namespace Mods.BattletechUCU.Coop.Patches
             SelectionState state = Selection?.ActiveState;
             AbstractActor actor = state?.SelectedActor;
             GameObject end = CombatMovementReticle.Instance?.EndReticle;
-            bool picking = actor != null && end != null && end.activeInHierarchy && CoopRules.PicksASpot(state.GetType().Name)
-                && MechOwnership.OwnerIdOf(combat, actor) == me;
+            // Only from the game in front: an unfocused game's reticle follows a mouse meant for another window (two copies on
+            // one PC: the host's blue dot trailed the orange player's own pick, owner 2026-12-16, MOD7-T85).
+            bool picking = Application.isFocused && end != null && end.activeInHierarchy && CanPlan(combat, actor, me) && CoopRules.PicksASpot(state.GetType().Name);
             if (!picking)
             {
                 if (_aimActor != null) { SendPayload(CoopRules.EncodeAim(me, _aimActor, null), hosting); _aimActor = null; }
@@ -324,6 +343,111 @@ namespace Mods.BattletechUCU.Coop.Patches
             catch (Exception e) { _marksFailed = true; Log.Error("move dots turned off: others' planned spots aren't shown", e); }
         }
 
+        // ---- what each other player is aiming at (MOD7-T85; owner, 2026-12-16: "draw a pulsing aim icon at the enemy a player
+        // is targeting in the Attack or Precision Strike phase"; "self targets should also be drawn on themselves ... other
+        // players see these effects in their team color"): one marker on the combatant, in their colour, pulsing as the dot
+
+        sealed class TargetMark { public string Owner, Target; public float Seen; }
+
+        static readonly ConcurrentQueue<string[]> TargetInbox = new ConcurrentQueue<string[]>();
+        static readonly Dictionary<string, TargetMark> Targets = new Dictionary<string, TargetMark>(); // actor guid -> its target
+        static string _targetActor, _targetSent;
+        static float _targetAt;
+        static Texture2D _aimTexture;
+        static bool _targetsFailed;
+
+        /// <summary>This player's selected Mech's target (the picked combatant, or the Mech itself for a self action), sent on
+        /// change and every 5 s while it stands; cleared when there is none.</summary>
+        static void SendMyTarget(CombatGameState combat, bool hosting)
+        {
+            string me = combat.NetworkGameInstance.CoopUnitMap?.LocalPlayerId;
+            if (string.IsNullOrEmpty(me)) return;
+            SelectionState state = Selection?.ActiveState;
+            AbstractActor actor = state?.SelectedActor;
+            string target = null;
+            if (CanPlan(combat, actor, me))
+            {
+                string kind = CoopRules.TargetOf(state.GetType().Name);
+                if (kind == "self") target = actor.GUID;
+                else if (kind == "target") target = state.TargetedCombatant?.GUID;
+            }
+            string guid = target != null ? actor.GUID : null;
+            if (guid == _targetActor && target == _targetSent && (target == null || Time.unscaledTime - _targetAt < 5f)) return;
+            if (_targetActor != null && guid != _targetActor) SendPayload(CoopRules.EncodeTarget(me, _targetActor, ""), hosting);
+            if (guid != null) SendPayload(CoopRules.EncodeTarget(me, guid, target), hosting);
+            _targetActor = guid; _targetSent = target; _targetAt = Time.unscaledTime;
+        }
+
+        static void ShowTarget(CombatGameState combat, string owner, string actor, string target)
+        {
+            if (string.IsNullOrEmpty(target)) { Targets.Remove(actor); return; }
+            if (owner == combat.NetworkGameInstance.CoopUnitMap?.LocalPlayerId) return; // the others' plans only
+            if (!Targets.ContainsKey(actor)) Log.Info("aim markers: " + CoopMenu.NameOf(owner) + " is aiming " + (actor == target ? "at their own Mech" : "at a target"));
+            Targets[actor] = new TargetMark { Owner = owner, Target = target, Seen = Time.unscaledTime };
+        }
+
+        /// <summary>The marker: a white ring and four ticks on a black edge, tinted with the player's colour when drawn.</summary>
+        static Texture2D AimTexture
+        {
+            get
+            {
+                if (_aimTexture != null) return _aimTexture;
+                const int size = 96;
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "SeamlessCoopAim", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                var px = new Color32[size * size];
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        CoopRules.AimMarkCoverage(x, y, size, out float fill, out float outline);
+                        byte white = (byte)Mathf.RoundToInt(outline > 0f ? 255f * Mathf.Clamp01(fill / outline) : 0f);
+                        px[(size - 1 - y) * size + x] = new Color32(white, white, white, (byte)Mathf.RoundToInt(outline * 255f));
+                    }
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
+                return _aimTexture = tex;
+            }
+        }
+
+        /// <summary>In the mod's OnGUI pass (CornerButton), on repaint: each other player's marker over its combatant, pulsing
+        /// as the move dots do; two players on one combatant get nested markers, never one over the other.</summary>
+        internal static void DrawTargets()
+        {
+            if (_targetsFailed || Targets.Count == 0 || Event.current.type != EventType.Repaint) return;
+            try
+            {
+                CombatGameState combat = UnityGameInstance.BattleTechGame?.Combat;
+                Camera cam = Camera.main;
+                if (combat == null || cam == null) return;
+                var onTarget = new Dictionary<string, int>();
+                Matrix4x4 matrix = GUI.matrix;
+                Color colour = GUI.color;
+                GUI.matrix = Matrix4x4.identity;
+                float pulse = 1f + Pulse * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI / PulseSeconds);
+                foreach (var kv in Targets.OrderBy(k => k.Value.Owner, StringComparer.Ordinal).ToList())
+                {
+                    TargetMark t = kv.Value;
+                    AbstractActor actor = combat.FindActorByGUID(kv.Key);
+                    ICombatant on = combat.FindCombatantByGUID(t.Target);
+                    if (Time.unscaledTime - t.Seen > 12f || actor == null || actor.IsDead || MechOwnership.OwnerIdOf(combat, actor) != t.Owner || on == null || on.IsDead)
+                    {
+                        Targets.Remove(kv.Key);
+                        continue;
+                    }
+                    Vector3 sp = cam.WorldToScreenPoint(on.TargetPosition);
+                    if (sp.z <= 0f) continue; // behind the camera
+                    onTarget.TryGetValue(t.Target, out int nth);
+                    onTarget[t.Target] = nth + 1;
+                    float side = Mathf.Clamp(Screen.height * 0.07f, 40f, 110f) * (1f + 0.4f * nth) * pulse;
+                    float[] rgb = CoopRules.Rgb(CoopMenu.ColourOf(t.Owner, Math.Max(0, Seats.NumberOf(t.Owner) - 1)));
+                    GUI.color = new Color(rgb[0], rgb[1], rgb[2], 1f);
+                    GUI.DrawTexture(new Rect(sp.x - side / 2f, Screen.height - sp.y - side / 2f, side, side), AimTexture, ScaleMode.ScaleToFit, true);
+                }
+                GUI.color = colour;
+                GUI.matrix = matrix;
+            }
+            catch (Exception e) { _targetsFailed = true; Log.Error("aim markers turned off: others' targets aren't shown", e); }
+        }
+
         // ---- the local player's movement circles in their colour
 
         static readonly Dictionary<BTDecal, Material> Tinted = new Dictionary<BTDecal, Material>(); // decal -> our material
@@ -428,6 +552,30 @@ namespace Mods.BattletechUCU.Coop.Patches
             codes[last + 1].labels.Clear();
             codes.InsertRange(last + 1, call);
             return codes;
+        }
+    }
+
+    /// <summary>
+    /// In a co-op battle the movement reticle (the end circle and dot under the mouse, in the player's colour) shows only
+    /// for a Mech this player can still move (owner, 2026-12-16, MOD7-T85: "when my mechs are used and I cant do anything
+    /// the move icon in my color still appears ... there are no movement dots when a mechs turn is over"): for a finished
+    /// Mech, or another player's, it is hidden instead of updated.
+    /// </summary>
+    [HarmonyPatch(typeof(CombatMovementReticle), nameof(CombatMovementReticle.UpdateReticle))]
+    internal static class IdleReticlePatch
+    {
+        static bool Prefix(CombatMovementReticle __instance, AbstractActor actor)
+        {
+            try
+            {
+                CombatGameState combat = actor?.Combat;
+                NetworkGameInstance net = combat?.NetworkGameInstance;
+                if (net == null || !net.IsCoopCombat) return true;
+                if (PlayerIntents.CanPlan(combat, actor, net.CoopUnitMap?.LocalPlayerId)) return true;
+                __instance.HideReticle();
+                return false;
+            }
+            catch (Exception e) { Log.Error("idle reticle check failed; the game shows it", e); return true; }
         }
     }
 

@@ -71,26 +71,66 @@ public class CornerButtonTests
 /// <summary>What each player is preparing, over their portraits (MOD7-T71).</summary>
 public class IntentTests
 {
-    [TestCase("SelectionStateMove", "Prep: Move")]
-    [TestCase("SelectionStateSprint", "Prep: Sprint")]
-    [TestCase("SelectionStateJump", "Prep: Jump")]
-    [TestCase("SelectionStateFire", "Prep: Attack")]
-    [TestCase("SelectionStateDoneWithMech", "Prep: Brace")]
-    [TestCase("SelectionStateMoraleAttack", "Prep: Strike")]
-    [TestCase("SelectionStateConfirmMorale", "Prep: Vigil")]
-    [TestCase("SelectionStateSensorLock", "Prep: Lock")]
+    [TestCase("SelectionStateMove", "MOVE")]
+    [TestCase("SelectionStateSprint", "SPRINT")]
+    [TestCase("SelectionStateJump", "JUMP")]
+    [TestCase("SelectionStateFire", "ATTACK")]
+    [TestCase("SelectionStateDoneWithMech", "BRACE")]
+    [TestCase("SelectionStateMoraleAttack", "PRECISION STRIKE")]
+    [TestCase("SelectionStateConfirmMorale", "VIGILANCE")]
+    [TestCase("SelectionStateSensorLock", "SENSOR LOCK")]
     [TestCase("SelectionStateNoActionAvailable", null)]
     [TestCase(null, null)]
     public void ASelectionStateNamesItsPlan(string state, string text) => Assert.That(CoopRules.IntentText(state), Is.EqualTo(text));
 
-    [TestCase("SelectionStateMoraleAttack", "Called Shot", "Prep: Strike")]
-    [TestCase("SelectionStateMWTargetSingleEnemy", "<b>Artillery</b> Strike", "Prep: Strike")]
-    [TestCase("SelectionStateCommandTargetTwoPoints", "Strafe|Run", "Prep: StrafeRun")]
-    [TestCase("SelectionStateAbilityInstant", "Supercalifragilistic", "Prep: Supercalifra")]
+    [TestCase("SelectionStateMoraleAttack", "Called Shot", "PRECISION STRIKE")]
+    [TestCase("SelectionStateMWTargetSingleEnemy", "<b>Artillery</b> Strike", "ARTILLERY STRIKE")]
+    [TestCase("SelectionStateCommandTargetTwoPoints", "Strafe|Run", "STRAFERUN")]
+    [TestCase("SelectionStateAbilityInstant", "Supercalifragilisticexpialidocious", "SUPERCALIFRAGILISTICEXPI")]
     [TestCase("SelectionStateAbilityInstant", "", null)]
-    [TestCase("SelectionStateMove", "Anything", "Prep: Move")]
+    [TestCase("SelectionStateMove", "Anything", "MOVE")]
     public void TheGamesOwnButtonNameNamesAnAbility(string state, string action, string text) =>
         Assert.That(CoopRules.IntentText(state, action), Is.EqualTo(text));
+
+    [TestCase(true, false, true, true)]
+    [TestCase(true, true, true, false)]
+    [TestCase(true, false, false, false)]
+    [TestCase(false, false, true, false)]
+    public void OnlyAMechThatCanStillActShowsAPlan(bool mine, bool activated, bool available, bool plans) =>
+        Assert.That(CoopRules.CanPlanWith(mine, activated, available), Is.EqualTo(plans));
+
+    [TestCase("SelectionStateFire", "target")]
+    [TestCase("SelectionStateMoraleAttack", "target")]
+    [TestCase("SelectionStateDoneWithMech", "self")]
+    [TestCase("SelectionStateConfirmMorale", "self")]
+    [TestCase("SelectionStateCoolantVent", "self")]
+    [TestCase("SelectionStateMove", null)]
+    [TestCase("SelectionStateCommandTargetSinglePoint", null)]
+    [TestCase(null, null)]
+    public void AnActionLandsOnItsTargetOrOnTheMechItself(string state, string kind) => Assert.That(CoopRules.TargetOf(state), Is.EqualTo(kind));
+
+    [Test]
+    public void ATargetGoesOverTheWireAndClears()
+    {
+        Assert.That(CoopRules.DecodeTarget(CoopRules.EncodeTarget("p2", "guid-1", "enemy-7")), Is.EqualTo(new[] { "p2", "guid-1", "enemy-7" }));
+        Assert.That(CoopRules.DecodeTarget(CoopRules.EncodeTarget("p2", "guid-1", "")), Is.EqualTo(new[] { "p2", "guid-1", "" }));
+        Assert.That(CoopRules.EncodeTarget("p2", "guid-1", "a|b"), Is.Null);
+        Assert.That(CoopRules.DecodeTarget("ccoop|intent|p2|guid-1|MOVE"), Is.Null);
+    }
+
+    [Test]
+    public void TheAimMarkerHasARingTicksAndAnEdgeAndAnEmptyCentre()
+    {
+        CoopRules.AimMarkCoverage(48, 48, 96, out float centre, out float centreEdge);
+        CoopRules.AimMarkCoverage(48 + 31, 48, 96, out float ring, out _);
+        CoopRules.AimMarkCoverage(48, 48 - 40, 96, out float tick, out _);
+        CoopRules.AimMarkCoverage(48 + 25, 48 + 25, 96, out float between, out float betweenEdge);
+        Assert.That(centre + centreEdge, Is.Zero);
+        Assert.That(ring, Is.EqualTo(1f));
+        Assert.That(tick, Is.EqualTo(1f));
+        Assert.That(between, Is.LessThan(1f));
+        Assert.That(betweenEdge, Is.GreaterThanOrEqualTo(between));
+    }
 
     [TestCase("SelectionStateMove", true)]
     [TestCase("SelectionStateSprint", true)]

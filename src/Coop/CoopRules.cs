@@ -615,6 +615,33 @@ namespace Mods.BattletechUCU.Coop
         public static bool ShouldHostBeforeContract(bool enabled, bool modeOn, bool isGuest, bool hosting) =>
             enabled && modeOn && !isGuest && !hosting;
 
+        /// <summary>A Mech another player holds in UCU's Mech Lab lock table is shown as theirs; one this player holds, or
+        /// nobody, isn't (MOD7-T81).</summary>
+        public static bool ShowsLock(string holder, string me) =>
+            !string.IsNullOrEmpty(holder) && !string.Equals(holder, me, StringComparison.Ordinal);
+
+        /// <summary>The Mech Bay slot's label for a Mech another player is editing: short, upper case as the game's; by
+        /// seat (P1-P4) when known, else by name.</summary>
+        public static string LockText(int seat, string name)
+        {
+            if (seat >= 1 && seat <= 4) return "P" + seat + " EDITING";
+            string who = string.IsNullOrWhiteSpace(name) ? "IN USE" : name.Trim().ToUpperInvariant();
+            if (who.Length > 10) who = who.Substring(0, 9) + "…";
+            return who;
+        }
+
+        /// <summary>The ship camera can move to position i of a room with n positions (a flashpoint room picks one of three
+        /// sets at random, so all three must have it) (MOD7-T83).</summary>
+        public static bool HasCameraPosition(int i, int n, bool flashpoint, int n1, int n2) =>
+            i >= 0 && i < n && (!flashpoint || (i < n1 && i < n2));
+
+        /// <summary>One stored part may be scrapped while what is left after open Mech Labs' claims covers it (MOD7-T81).</summary>
+        public static bool MayScrap(int stored, int claimed) => stored - Math.Max(0, claimed) >= 1;
+
+        public static string ScrapRefusal(string item, string claimants) =>
+            item + " is in a build in an open Mech Lab" + (string.IsNullOrWhiteSpace(claimants) ? "" : " (" + claimants + ")") +
+            ": it can't be scrapped until it is put back.";
+
         /// <summary>A Steam id typed into DIRECT ADDRESS that is this player's own: Steam never connects an account to
         /// itself, so the join can't work (MOD7-T74, played 2026-12-16: UCU logs "probe not sent").</summary>
         public static bool IsOwnSteamId(ulong typed, string mine) =>

@@ -26,6 +26,36 @@ public class WinAndLeaveTests
     [Test] public void AnAddressThatDoesNotAnswerMayBeBlocked() =>
         Assert.That(CoopRules.WaitingText(300, address: true), Does.Contain("port isn't open").And.Contain("address is wrong").And.Contain("5 minutes"));
 
+    /// <summary>MOD7-T81: a Mech another player edits shows as theirs, in short upper case.</summary>
+    [Test] public void AMechAnotherPlayerEditsIsShownAsTheirs()
+    {
+        Assert.That(CoopRules.ShowsLock("p2", "p1"), Is.True);
+        Assert.That(CoopRules.ShowsLock("p1", "p1"), Is.False);
+        Assert.That(CoopRules.ShowsLock(null, "p1"), Is.False);
+        Assert.That(CoopRules.LockText(2, "Gideon"), Is.EqualTo("P2 EDITING"));
+        Assert.That(CoopRules.LockText(0, "Gideon"), Is.EqualTo("GIDEON"));
+        Assert.That(CoopRules.LockText(0, "AVeryLongCallsign"), Is.EqualTo("AVERYLONG…"));
+        Assert.That(CoopRules.LockText(0, null), Is.EqualTo("IN USE"));
+    }
+
+    /// <summary>MOD7-T81: a part in someone's build can't be scrapped; a spare can.</summary>
+    [Test] public void APartInABuildCantBeScrapped()
+    {
+        Assert.That(CoopRules.MayScrap(1, 1), Is.False);
+        Assert.That(CoopRules.MayScrap(2, 1), Is.True);
+        Assert.That(CoopRules.MayScrap(1, 0), Is.True);
+        Assert.That(CoopRules.ScrapRefusal("Medium Laser", "Player 2"), Is.EqualTo("Medium Laser is in a build in an open Mech Lab (Player 2): it can't be scrapped until it is put back."));
+    }
+
+    /// <summary>MOD7-T83: a camera position the room lacks is skipped (it threw and left a guest's Mech Lab on screen).</summary>
+    [Test] public void ACameraPositionTheRoomLacksIsSkipped()
+    {
+        Assert.That(CoopRules.HasCameraPosition(1, 1, false, 0, 0), Is.False);
+        Assert.That(CoopRules.HasCameraPosition(1, 3, false, 0, 0), Is.True);
+        Assert.That(CoopRules.HasCameraPosition(1, 3, true, 3, 1), Is.False);
+        Assert.That(CoopRules.HasCameraPosition(-1, 3, false, 0, 0), Is.False);
+    }
+
     /// <summary>MOD7-T74: Steam never connects an account to itself.</summary>
     [Test] public void YourOwnSteamIdIsNotAHost()
     {

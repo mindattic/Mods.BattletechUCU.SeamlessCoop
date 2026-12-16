@@ -486,8 +486,8 @@ namespace Mods.BattletechUCU.Coop.Patches
 
     /// <summary>
     /// Guest, AutoRejoin: UCU ends a dropped co-op game with a popup and the main menu (CampaignSessionClient.GoToMainMenu,
-    /// title "CONNECTION LOST" or "REJOIN FAILED"). The mod then joins the same Steam host again by itself, so a dropped
-    /// friend comes back without a new invite (CoopRules.ShouldAutoRejoin).
+    /// title "CONNECTION LOST", "REJOIN FAILED" or, when the host ended the session, "CAMPAIGN CLOSED"). The mod then joins
+    /// the same host again by itself, so a dropped friend comes back without a new invite (CoopRules.ShouldAutoRejoin).
     /// </summary>
     [HarmonyPatch(typeof(CampaignSessionClient), "GoToMainMenu", new[] { typeof(string), typeof(string) })]
     internal static class AutoRejoinPatch

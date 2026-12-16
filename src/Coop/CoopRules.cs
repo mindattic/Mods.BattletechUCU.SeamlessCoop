@@ -808,15 +808,16 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>
         /// Guest: UCU sent this game to the main menu with a popup (CampaignSessionClient.GoToMainMenu). Rejoin the same
         /// Steam host by itself when the connection dropped ("CONNECTION LOST": the link failed, or the host's game closed
-        /// or restarted) or a mid-battle rejoin failed; never after being removed, after the host closed the campaign on
-        /// purpose, or when this game couldn't load the campaign (rejoining would fail the same way).
+        /// or restarted), a mid-battle rejoin failed, or the host ended the session ("CAMPAIGN CLOSED": their MAIN MENU;
+        /// owner, 2026-12-16, MOD7-T91: the friend comes back when the host hosts again, as after a crash); never after
+        /// being removed (kicked or banned) or when this game couldn't load the campaign (rejoining would fail the same way).
         /// </summary>
         public static bool ShouldAutoRejoin(string title, ulong knownSteamHost, bool enabled, bool leaving) =>
             ShouldAutoRejoin(title, knownSteamHost, null, enabled, leaving);
 
         /// <summary>The same for a host joined by address (DIRECT ADDRESS or the Local Network list, MOD7-T77).</summary>
         public static bool ShouldAutoRejoin(string title, ulong knownSteamHost, string knownAddress, bool enabled, bool leaving) =>
-            enabled && !leaving && (knownSteamHost != 0 || !string.IsNullOrWhiteSpace(knownAddress)) && (title == "CONNECTION LOST" || title == "REJOIN FAILED");
+            enabled && !leaving && (knownSteamHost != 0 || !string.IsNullOrWhiteSpace(knownAddress)) && (title == "CONNECTION LOST" || title == "REJOIN FAILED" || title == "CAMPAIGN CLOSED");
 
         /// <summary>The address to rejoin a host found in UCU's Local Network list (MOD7-T77): its first local address (the
         /// one UCU's DirectConnectionStrategy connects a list join to), else its remote one, with the port

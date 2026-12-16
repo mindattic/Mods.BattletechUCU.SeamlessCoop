@@ -15,7 +15,7 @@ public class StayConnectedTests
     [TestCase("CONNECTION LOST", 7UL, true, false, true)]       // the link failed or the host's game closed
     [TestCase("REJOIN FAILED", 7UL, true, false, true)]
     [TestCase("REMOVED FROM CAMPAIGN", 7UL, true, false, false)] // kicked or banned
-    [TestCase("CAMPAIGN CLOSED", 7UL, true, false, false)]      // the host closed it on purpose
+    [TestCase("CAMPAIGN CLOSED", 7UL, true, false, true)]       // the host ended the session: back when they host again (MOD7-T91)
     [TestCase("COULDN'T LOAD THE CAMPAIGN", 7UL, true, false, false)]
     [TestCase("CONNECTION LOST", 0UL, true, false, false)]      // joined by address, not Steam: no host to rejoin
     [TestCase("CONNECTION LOST", 7UL, false, false, false)]     // AutoRejoin off

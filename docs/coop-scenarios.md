@@ -36,7 +36,7 @@ the players apart; the mod adds nothing where UCU already does it.
 | C1 | Host leaves a co-op battle by Esc > LOAD | mod (`FollowHostPatch`) | played 2026-12-13 (MOD7-T63) |
 | C2 | Mission won, everyone back on the ship | UCU | played 2026-12-16 (AUTO-T76) |
 | C3 | Host loads another ship save from the ship's LOAD GAME, a guest connected | mod (`AutoHost.KeepTeamOnLoad`) | played 2026-12-16 (MOD7-T86): the guest stayed connected and had the loaded campaign (day 30 to 23) 0.7 s after the host's load |
-| C4 | Host's MAIN MENU: UCU asks END THE SESSION? and the host ends it | UCU | played 2026-12-16 (MOD7-T86): the guest gets CAMPAIGN CLOSED ("The host closed the campaign.") and goes to the main menu; when the host loads a save and hosts again, the guest does **not** come back by itself (a drop does) |
+| C4 | Host's MAIN MENU: UCU asks END THE SESSION? and the host ends it | UCU, mod (`AutoRejoinPatch`, MOD7-T91) | played 2026-12-16: the guest gets CAMPAIGN CLOSED ("The host closed the campaign.") and goes to the main menu, then rejoins by itself (owner: as after a crash): the host loaded a save, hosting started and the guest was in 2 s later with the campaign 3 s after that (before MOD7-T91 the guest stayed out) |
 
 ## Together on the ship
 

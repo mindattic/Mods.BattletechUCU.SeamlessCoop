@@ -47,6 +47,14 @@ public class WinAndLeaveTests
         Assert.That(CoopRules.ScrapRefusal("Medium Laser", "Player 2"), Is.EqualTo("Medium Laser is in a build in an open Mech Lab (Player 2): it can't be scrapped until it is put back."));
     }
 
+    [Test]
+    public void AMessageStillInUcusNetworkFormIsPutIntoWords()
+    {
+        Assert.That(CoopRules.IsWireText("{0} is editing this 'Mech.\u001fPlayer 2\u001fRepair"), Is.True);
+        Assert.That(CoopRules.IsWireText("Player 2 is editing this 'Mech."), Is.False);
+        Assert.That(CoopRules.IsWireText(null), Is.False);
+    }
+
     /// <summary>MOD7-T83: a camera position the room lacks is skipped (it threw and left a guest's Mech Lab on screen).</summary>
     [Test] public void ACameraPositionTheRoomLacksIsSkipped()
     {

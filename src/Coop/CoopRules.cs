@@ -731,6 +731,10 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>One stored part may be scrapped while what is left after open Mech Labs' claims covers it (MOD7-T81).</summary>
         public static bool MayScrap(int stored, int claimed) => stored - Math.Max(0, claimed) >= 1;
 
+        /// <summary>A message still in UCU's network form (CampaignWireText.Format: template, then each value after a
+        /// U+001F), not yet put into words (MOD7-T86).</summary>
+        public static bool IsWireText(string text) => text != null && text.IndexOf('\u001f') >= 0;
+
         public static string ScrapRefusal(string item, string claimants) =>
             item + " is in a build in an open Mech Lab" + (string.IsNullOrWhiteSpace(claimants) ? "" : " (" + claimants + ")") +
             ": it can't be scrapped until it is put back.";

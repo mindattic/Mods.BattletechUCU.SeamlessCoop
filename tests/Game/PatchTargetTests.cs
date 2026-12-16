@@ -137,6 +137,8 @@ public class PatchTargetTests
             "PilotPagePatch", "PilotEditPatch", "PilotRequestPatch", "PilotRosterBadgePatch",
             // 2026-12-16: a host joined from the Local Network list is rejoined after a drop (MOD7-T77)
             "RememberListHostPatch",
+            // 2026-12-16: UCU's refusals on the host's screen read as words, not its network form (MOD7-T86)
+            "WireTextPopupPatch", "WireTextTypedPopupPatch",
             // 2026-12-15: nothing under SEAMLESS COOP takes the mouse, wheel or ESC (MOD7-T69)
             "CombatInputPatch", "CombatInputBlockedPatch", "CameraInputPatch", "EscapePatch",
             "JoinedHostPatch",

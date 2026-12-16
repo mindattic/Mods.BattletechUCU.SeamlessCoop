@@ -200,6 +200,13 @@ namespace Mods.BattletechUCU.Coop.Patches
 
             if (host != null)
             {
+                // A battle closes every Barracks page, and a guest's check-in sent as it starts is refused (the host is no
+                // longer on the ship): free them all here, or they stay out through the battle and after (MOD7-T93).
+                if (!CoopRules.MechWarriorsStayCheckedOut(onShip) && Table.Count > 0)
+                {
+                    Log.Info("MechWarriors checked in: a battle started (" + Table.Count + " were out)");
+                    Table.Clear();
+                }
                 if (now >= _nextPrune)
                 {
                     _nextPrune = now + 2f;

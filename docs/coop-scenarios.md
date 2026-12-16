@@ -50,6 +50,7 @@ the players apart; the mod adds nothing where UCU already does it.
 | D5 | Host passes time while another player is in the Mech Lab | UCU refuses (`RefuseTimeStart`); the mod puts its popup into words | played 2026-12-16 (MOD7-T86): "Time can't pass while the Mech Lab is open: Player 2 is refitting Vindicator." |
 | D6 | A player's game dies while they hold a Mech in the Mech Lab | UCU (`ReleaseHolder` on disconnect), mod badge follows | played 2026-12-16 (MOD7-T86): the lock freed 22 s after the kill (the network timeout), the host's "P2 EDITING" went with it |
 | D7 | A guest picks and accepts a contract | UCU (`Contracts` grant) | played 2026-12-16 (MOD7-T86): Player 2 negotiated Smugglers and accepted; the host's ship set course for Detroit |
+| D8 | Host deploys while a guest has a MechWarrior's Barracks page open | UCU, mod (`PilotLocks`) | played 2026-12-16: the host's lance screen shows that MechWarrior "P2 EDITING", the ready check holds DEPLOY until the guest presses READY, and the launch goes through (both in battle 22 s after CONFIRM); but the guest's check-in as the battle started was refused ("The host is not on the ship") and the lock outlived the battle: MOD7-T93 frees every MechWarrior when a battle starts (built, not yet played) |
 
 ## Conversations and videos
 

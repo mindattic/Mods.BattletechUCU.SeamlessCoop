@@ -18,6 +18,11 @@ public class StayConnectedTests
     public void AJoinerSeesOnlyAConversationStillPlaying(bool has, bool ended, bool expected) =>
         Assert.That(CoopRules.SendStoryToJoiner(has, ended), Is.EqualTo(expected));
 
+    [TestCase(true, true)]   // on the ship: a MechWarrior stays out while their page is open
+    [TestCase(false, false)] // in battle (or anywhere off the ship): every MechWarrior is checked in (MOD7-T93)
+    public void MechWarriorsAreCheckedInWhenABattleStarts(bool onShip, bool expected) =>
+        Assert.That(CoopRules.MechWarriorsStayCheckedOut(onShip), Is.EqualTo(expected));
+
     [TestCase("CONNECTION LOST", 7UL, true, false, true)]       // the link failed or the host's game closed
     [TestCase("REJOIN FAILED", 7UL, true, false, true)]
     [TestCase("REMOVED FROM CAMPAIGN", 7UL, true, false, false)] // kicked or banned

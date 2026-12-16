@@ -805,6 +805,10 @@ namespace Mods.BattletechUCU.Coop
             return a.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && ulong.TryParse(a.Substring(prefix.Length), out ulong id) ? id : 0UL;
         }
 
+        /// <summary>Host: MechWarriors stay checked out only on the ship; a battle closes every Barracks page, so all are
+        /// freed (MOD7-T93: a guest's check-in sent as the battle started was refused and the lock outlived the battle).</summary>
+        public static bool MechWarriorsStayCheckedOut(bool onShip) => onShip;
+
         /// <summary>Host: a friend who joins is sent the conversation playing now, never one that already ended (MOD7-T92: UCU
         /// sent its last conversation, ended or not, and the joiner replayed all of it).</summary>
         public static bool SendStoryToJoiner(bool hasConversation, bool ended) => hasConversation && !ended;

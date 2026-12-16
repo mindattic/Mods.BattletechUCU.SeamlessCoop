@@ -42,3 +42,15 @@ the players apart; the mod adds nothing where UCU already does it.
 | D2 | Two players open the same MechWarrior | mod (`PilotLocks`) | played 2026-12-16 (MOD7-T81) |
 | D3 | Storage parts in a build in progress | UCU claims | played 2026-12-12 (MOD7-T15) |
 | D4 | Host repairs a Mech another player has open in the Mech Lab | UCU refuses (`RefuseHostAction`); the mod puts its popup into words (`WireTextPopupPatch`) | played 2026-12-16 (MOD7-T86): refused; the popup read "{0} is editing this 'Mech. {1} waits…␟Player 2␟Repair" until the fix, then "Player 2 is editing this 'Mech. Repair waits until they leave the Mech Lab." |
+| D5 | Host passes time while another player is in the Mech Lab | UCU refuses (`RefuseTimeStart`); the mod puts its popup into words | played 2026-12-16 (MOD7-T86): "Time can't pass while the Mech Lab is open: Player 2 is refitting Vindicator." |
+| D6 | A player's game dies while they hold a Mech in the Mech Lab | UCU (`ReleaseHolder` on disconnect), mod badge follows | played 2026-12-16 (MOD7-T86): the lock freed 22 s after the kill (the network timeout), the host's "P2 EDITING" went with it |
+| D7 | A guest picks and accepts a contract | UCU (`Contracts` grant) | played 2026-12-16 (MOD7-T86): Player 2 negotiated Smugglers and accepted; the host's ship set course for Detroit |
+
+## Conversations and videos
+
+| # | Scenario | Who guards it | Result |
+|---|---|---|---|
+| E1 | The host talks to a crew member; the guest watches | UCU's replay, mod (`CrewChatMirrorPatch`) | played 2026-12-16 (MOD7-T86): the guest's copy waits until their popup or Mech Bay screen is closed (UCU's idle check), then follows every host answer. Sometimes the guest sees a white screen behind it: MOD7-T89 |
+| E2 | A guest clicks an answer | mod (`ConversationPicks`) | played 2026-12-16 (MOD7-T87): a square in their colour by that answer on both screens; gone when the host answers and the question changes |
+| E3 | One player presses ESC in a story video | mod (`VideoSkip`) | played 2026-12-16 (MOD7-T88): the video plays on for both, "SKIP (ESC): P2 READY · WAITING FOR P1" under it |
+| E4 | Everyone presses ESC | mod (`VideoSkip`) | played 2026-12-16 (MOD7-T88): both copies stopped within 25 ms |

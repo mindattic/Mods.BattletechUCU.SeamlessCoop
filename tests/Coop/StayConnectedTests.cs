@@ -18,6 +18,14 @@ public class StayConnectedTests
     public void AJoinerSeesOnlyAConversationStillPlaying(bool has, bool ended, bool expected) =>
         Assert.That(CoopRules.SendStoryToJoiner(has, ended), Is.EqualTo(expected));
 
+    [TestCase(true, true, "", true)]           // the host's crew chat, replayed: the guest keeps their view (MOD7-T89)
+    [TestCase(true, true, null, true)]
+    [TestCase(true, true, "ARRIVED", false)]   // a story conversation with its title card: the game's own rooms and cameras
+    [TestCase(false, false, "", false)]        // the host's own one-on-one chat
+    [TestCase(false, true, "", false)]
+    public void AGuestKeepsTheirViewDuringAReplayedCrewChat(bool replay, bool group, string header, bool expected) =>
+        Assert.That(CoopRules.KeepViewDuringReplay(replay, group, header), Is.EqualTo(expected));
+
     [TestCase(true, true)]   // on the ship: a MechWarrior stays out while their page is open
     [TestCase(false, false)] // in battle (or anywhere off the ship): every MechWarrior is checked in (MOD7-T93)
     public void MechWarriorsAreCheckedInWhenABattleStarts(bool onShip, bool expected) =>

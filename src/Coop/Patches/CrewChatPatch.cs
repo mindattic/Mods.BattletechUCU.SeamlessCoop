@@ -37,3 +37,51 @@ namespace Mods.BattletechUCU.Coop.Patches
         }
     }
 }
+
+namespace Mods.BattletechUCU.Coop.Patches
+{
+    /// <summary>
+    /// Guest: while the host's crew chat replays, the guest keeps their own view (MOD7-T89). UCU replays it as a group
+    /// conversation with no title card, so the room never changes, yet each line still turns the camera to the speaker
+    /// (SimGameConversationManager.ShowNodeText): on a view whose room isn't drawn (the Leopard's) that left a white void
+    /// behind the dialogue until it ended. Story conversations with a title card keep the game's rooms and cameras.
+    /// </summary>
+    internal static class CrewChatView
+    {
+        internal static bool Keeping;
+    }
+
+    [HarmonyPatch(typeof(BattleTech.SimGameConversationManager), nameof(BattleTech.SimGameConversationManager.StartConversation))]
+    internal static class CrewChatViewPatch
+    {
+        static void Prefix(BattleTech.SimGameConversationManager __instance, string groupConversationHeader, bool isGroupConvo)
+        {
+            try
+            {
+                CrewChatView.Keeping = CoopRules.KeepViewDuringReplay(__instance.IsReplay, isGroupConvo, groupConversationHeader);
+                if (CrewChatView.Keeping) Log.Info("the host's crew chat replays here: this player keeps their own view");
+            }
+            catch (Exception e) { CrewChatView.Keeping = false; Log.Error("crew chat view: could not read the conversation; the game's cameras apply", e); }
+        }
+    }
+
+    [HarmonyPatch(typeof(BattleTech.SimGameConversationManager), "EndConversation")]
+    internal static class CrewChatViewEndPatch
+    {
+        static void Prefix() => CrewChatView.Keeping = false; // before the game puts the guest back in their room
+    }
+
+    [HarmonyPatch]
+    internal static class CrewChatCameraPatch
+    {
+        static System.Collections.Generic.IEnumerable<MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(BattleTech.SimGameCameraController), nameof(BattleTech.SimGameCameraController.TransitionCamera),
+                new[] { typeof(BattleTech.SimGameState.SimGameCharacterType), typeof(bool) });
+            yield return AccessTools.Method(typeof(BattleTech.SimGameCameraController), nameof(BattleTech.SimGameCameraController.TransitionCamera),
+                new[] { typeof(int), typeof(bool), typeof(bool) });
+        }
+
+        static bool Prefix() => !CrewChatView.Keeping;
+    }
+}

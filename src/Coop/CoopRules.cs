@@ -813,6 +813,11 @@ namespace Mods.BattletechUCU.Coop
         /// sent its last conversation, ended or not, and the joiner replayed all of it).</summary>
         public static bool SendStoryToJoiner(bool hasConversation, bool ended) => hasConversation && !ended;
 
+        /// <summary>Guest: a replayed conversation with no title card is a host's crew chat (CrewChatMirrorPatch sends it
+        /// as a group one). Its camera moves to the speaker are left out and the guest keeps their own view (MOD7-T89: on
+        /// a view whose room isn't drawn, the speaker's camera showed a white void).</summary>
+        public static bool KeepViewDuringReplay(bool replay, bool group, string header) => replay && group && string.IsNullOrEmpty(header);
+
         /// <summary>
         /// Guest: UCU sent this game to the main menu with a popup (CampaignSessionClient.GoToMainMenu). Rejoin the same
         /// Steam host by itself when the connection dropped ("CONNECTION LOST": the link failed, or the host's game closed

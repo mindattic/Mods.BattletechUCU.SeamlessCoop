@@ -140,7 +140,7 @@ public class PatchTargetTests
             // 2026-12-16: UCU's refusals on the host's screen read as words, not its network form (MOD7-T86)
             "WireTextPopupPatch", "WireTextTypedPopupPatch",
             // 2026-12-16: a guest's answer click in a ship event is their pick, a square in their colour (MOD7-T87)
-            "GuestEventPickPatch", "JoinerSkipsEndedStoryPatch",
+            "GuestEventPickPatch", "JoinerSkipsEndedStoryPatch", "CrewChatViewPatch", "CrewChatViewEndPatch", "CrewChatCameraPatch",
             // 2026-12-16: a story video skips only when everyone watching skips (MOD7-T88)
             "StoryVideoStartPatch", "VideoSkipVotePatch",
             // 2026-12-15: nothing under SEAMLESS COOP takes the mouse, wheel or ESC (MOD7-T69)

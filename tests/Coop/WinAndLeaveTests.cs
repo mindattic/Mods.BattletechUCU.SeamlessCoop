@@ -75,6 +75,19 @@ public class WinAndLeaveTests
         Assert.That(CoopRules.PilotLockText("Player 2", "Medusa"), Does.StartWith("Player 2 is working with Medusa in the Barracks."));
     }
 
+    /// <summary>MOD7-T82: where each player is on the ship.</summary>
+    [Test] public void WhereEachPlayerIs()
+    {
+        Assert.That(CoopRules.WhereText("MECH_BAY", true, "Blackjack"), Is.EqualTo("Mech Lab: Blackjack"));
+        Assert.That(CoopRules.WhereText("BARRACKS", false, "Hawke"), Is.EqualTo("Barracks: Hawke"));
+        Assert.That(CoopRules.WhereText("SHOP", false, null), Is.EqualTo("Store"));
+        Assert.That(CoopRules.WhereText("SHIP", false, null), Is.EqualTo(""));
+        Assert.That(CoopRules.DecodeWhere(CoopRules.EncodeWhere("id|1", "Barracks: A|B"), out string who, out string text), Is.True);
+        Assert.That(who, Is.EqualTo("id|1"));
+        Assert.That(text, Is.EqualTo("Barracks: A|B"));
+        Assert.That(CoopRules.DecodeWhere("ccoop|intent|x", out _, out _), Is.False);
+    }
+
     /// <summary>MOD7-T83: the host's campaign, as a guest was sent it, is never hosted from the guest's game.</summary>
     [Test] public void AGuestsCopyIsNeverHosted()
     {

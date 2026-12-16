@@ -51,6 +51,13 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         internal static string IdOf(Pilot p) => p?.pilotDef?.Description?.Id;
 
+        /// <summary>The MechWarrior on this player's open Barracks page, or null.</summary>
+        internal static string ViewingCallsign(SimGameState sim)
+        {
+            if (_viewing == null || _panel == null || !_panel.gameObject.activeInHierarchy) return null;
+            return PilotOf(_panel)?.Callsign ?? sim?.GetPilot(_viewing)?.Callsign;
+        }
+
         static Dictionary<string, string> Current() => CampaignSessionHost.Active != null ? Table : _fromHost;
 
         internal static string HolderOf(string pilotId)

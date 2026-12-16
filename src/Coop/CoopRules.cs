@@ -635,6 +635,49 @@ namespace Mods.BattletechUCU.Coop
             return who;
         }
 
+        /// <summary>Where a player is on the ship, as PARTY shows it (MOD7-T82): the room by the game's DropshipLocation
+        /// name, the Mech Lab with the Mech open, the Barracks with the MechWarrior open; "" for none (the ship's main
+        /// view, a battle, an unknown room).</summary>
+        public static string WhereText(string room, bool mechLab, string detail)
+        {
+            string name = mechLab ? "Mech Lab" : RoomName(room);
+            if (name == null) return "";
+            return string.IsNullOrWhiteSpace(detail) ? name : name + ": " + detail.Trim();
+        }
+
+        static string RoomName(string room)
+        {
+            switch (room)
+            {
+                case "CMD_CENTER": return "Command Center";
+                case "BARRACKS": return "Barracks";
+                case "ENGINEERING": return "Engineering";
+                case "NAVIGATION": return "Navigation";
+                case "MECH_BAY": return "Mech Bay";
+                case "CPT_QUARTER": return "Captain's Quarters";
+                case "CONFERENCE": return "Conference";
+                case "HIRING": return "Hiring Hall";
+                case "SHOP": return "Store";
+                default: return null;
+            }
+        }
+
+        /// <summary>A player's location, to everyone: ccoop|where|v1|player|text (both escaped).</summary>
+        public static string EncodeWhere(string player, string text) =>
+            SyncPrefix + "where|v1|" + Uri.EscapeDataString(player ?? "") + "|" + Uri.EscapeDataString(text ?? "");
+
+        public static bool DecodeWhere(string payload, out string player, out string text)
+        {
+            player = text = null;
+            const string head = SyncPrefix + "where|v1|";
+            if (payload == null || !payload.StartsWith(head, StringComparison.Ordinal)) return false;
+            string[] f = payload.Substring(head.Length).Split('|');
+            if (f.Length != 2) return false;
+            try { player = Uri.UnescapeDataString(f[0]); text = Uri.UnescapeDataString(f[1]); }
+            catch { return false; }
+            return player.Length > 0;
+        }
+
         /// <summary>Why a MechWarrior can't be changed: who has them out (MOD7-T81).</summary>
         public static string PilotLockText(string holder, string callsign) =>
             (string.IsNullOrWhiteSpace(holder) ? "Another player" : holder) + " is working with " +

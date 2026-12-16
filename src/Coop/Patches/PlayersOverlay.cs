@@ -66,7 +66,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         sealed class PlayerBlock
         {
             internal int Seat, Colour;
-            internal string Id, Header;
+            internal string Id, Header, Where;
             internal readonly List<SlotLine> Slots = new List<SlotLine>();
         }
 
@@ -156,6 +156,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                     You = p.Id == me,
                 };
                 var block = new PlayerBlock { Seat = kv.Key, Id = p.Id, Colour = CoopRules.DefaultColour(info.Colour), Header = CoopRules.PartyHeader(info) };
+                // Where they are on the ship (MOD7-T82): "Mech Lab: Blackjack", "Barracks: Hawke", "Store".
+                if (combat == null) block.Where = PlayerWhere.Of(p.Id);
                 // Owner, 2026-12-12: PLAYERS rearranges who controls which Mech during gameplay; elsewhere it only
                 // lists the players connected (the lance screen has UCU's OWNER buttons).
                 if (combat != null)
@@ -258,6 +260,11 @@ namespace Mods.BattletechUCU.Coop.Patches
                 GUI.Label(new Rect(x, line.y, line.width - x - (kickable ? kickW + 4 : 0), rowH), b.Header, _style);
                 if (kickable && CoopLook.Btn(new Rect(line.xMax - kickW, line.y, kickW, rowH), "KICK", true, true, _button)) kick = b.Id;
                 y += rowH;
+                if (!string.IsNullOrEmpty(b.Where))
+                {
+                    GUI.Label(new Rect(padX + badgeW, y - list.y, list.width - 2 * padX - badgeW, rowH), "<color=#9DA6AE>" + b.Where + "</color>", _style);
+                    y += rowH;
+                }
                 foreach (SlotLine m in b.Slots)
                 {
                     var r = new Rect(padX + badgeW, y - list.y, list.width - 2 * padX - badgeW, rowH);

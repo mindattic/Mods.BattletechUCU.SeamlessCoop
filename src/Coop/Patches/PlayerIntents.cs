@@ -46,6 +46,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         /// <summary>Any thread: an intent message from the network (the host's relay on a guest, a guest's on the host).</summary>
         internal static bool Receive(string payload)
         {
+            if (PlayerWhere.Receive(payload)) return true;
             if (CoopRules.DecodeColourPick(payload, out string picker, out int colour))
             {
                 ColourInbox.Enqueue(new KeyValuePair<string, int>(picker, colour));

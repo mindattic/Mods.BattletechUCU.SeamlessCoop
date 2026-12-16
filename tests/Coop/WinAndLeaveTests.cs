@@ -75,6 +75,13 @@ public class WinAndLeaveTests
         Assert.That(CoopRules.PilotLockText("Player 2", "Medusa"), Does.StartWith("Player 2 is working with Medusa in the Barracks."));
     }
 
+    /// <summary>MOD7-T83: the host's campaign, as a guest was sent it, is never hosted from the guest's game.</summary>
+    [Test] public void AGuestsCopyIsNeverHosted()
+    {
+        Assert.That(CoopRules.ShouldAutoHost(true, false, true, false, false, false, false, guestsCopy: true), Is.False);
+        Assert.That(CoopRules.ShouldAutoHost(true, false, true, false, false, false, false, guestsCopy: false), Is.True);
+    }
+
     /// <summary>MOD7-T74: Steam never connects an account to itself.</summary>
     [Test] public void YourOwnSteamIdIsNotAHost()
     {

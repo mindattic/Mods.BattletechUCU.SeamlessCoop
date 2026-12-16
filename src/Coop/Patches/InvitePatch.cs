@@ -129,12 +129,18 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
         }
 
+        /// <summary>
+        /// Who connected or left: a system line in UCU's chat, in battle and on the ship (UCU's chat module listens to the
+        /// game's MessageCenter in both: CombatChatModule.Init), so nobody's screen is stopped by a popup (played
+        /// 2026-12-16, MOD7-T82: the host's "has connected" popup stopped them mid-Barracks and drew under the roster the
+        /// rejoin rebuilt). A popup only where there's no chat (no co-op session).
+        /// </summary>
         static void Announce(GameInstance game, string text)
         {
-            CombatGameState combat = game.Combat;
             Log.Info(text);
-            if (combat != null)
-                combat.MessageCenter.PublishMessage(new ChatMessage(string.Empty, text, localOrigin: false) { LocalOnly = true, SystemMessage = true });
+            MessageCenter center = game.Combat?.MessageCenter ?? game.MessageCenter;
+            if (center != null && (game.Combat != null || CampaignChat.InSession))
+                center.PublishMessage(new ChatMessage("Co-op", text, localOrigin: false) { LocalOnly = true, SystemMessage = true });
             else
                 CoopHelp.Show("CO-OP", text);
         }

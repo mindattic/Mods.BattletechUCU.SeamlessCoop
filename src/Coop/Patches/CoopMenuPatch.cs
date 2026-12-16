@@ -397,15 +397,17 @@ namespace Mods.BattletechUCU.Coop.Patches
         static void CampaignDirect(string method) => AccessTools.Method(AccessTools.TypeByName("BattleTech.UI.GameBrowser"), method).Invoke(null, null);
 
         static SimGameState _sentFor;
+        static SimGameState _guestsCopy; // the campaign this game was last sent as a guest
 
         internal static void Tick(SimGameState sim)
         {
             GameInstance game = UnityGameInstance.BattleTechGame;
             bool moving = sim.TravelState == SimGameTravelStatus.TRANSITION_ANIMATING || sim.IsTransitionAnimating();
             KeepTeamOnLoad(sim, moving);
+            if (CampaignPermissions.IsClient) _guestsCopy = sim;
             if (!CoopModes.On(sim.IsCareerMode())) return;
             if (!CoopRules.ShouldAutoHost(CoopCore.Settings.AutoHost, ReferenceEquals(sim, _triedFor), sim.UXAttached, game?.Combat != null,
-                    CampaignPermissions.IsClient, CampaignSessionHost.Active != null, moving)) return;
+                    CampaignPermissions.IsClient, CampaignSessionHost.Active != null, moving, ReferenceEquals(sim, _guestsCopy))) return;
             _triedFor = sim;
             TryHost("campaign loaded");
         }

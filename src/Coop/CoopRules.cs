@@ -612,6 +612,11 @@ namespace Mods.BattletechUCU.Coop
         public static bool ShouldAutoHost(bool enabled, bool alreadyTriedThisCampaign, bool uiReady, bool inBattle, bool isGuest, bool hosting, bool shipMoving) =>
             enabled && !alreadyTriedThisCampaign && uiReady && !inBattle && !isGuest && !hosting && !shipMoving;
 
+        /// <summary>A campaign this game was sent as a guest is the host's: never hosted from here, not even after a kick or
+        /// a drop leaves it on screen (played 2026-12-16, MOD7-T83: a kicked guest's game started hosting its copy).</summary>
+        public static bool ShouldAutoHost(bool enabled, bool alreadyTriedThisCampaign, bool uiReady, bool inBattle, bool isGuest, bool hosting, bool shipMoving, bool guestsCopy) =>
+            !guestsCopy && ShouldAutoHost(enabled, alreadyTriedThisCampaign, uiReady, inBattle, isGuest, hosting, shipMoving);
+
         public static bool ShouldHostBeforeContract(bool enabled, bool modeOn, bool isGuest, bool hosting) =>
             enabled && modeOn && !isGuest && !hosting;
 

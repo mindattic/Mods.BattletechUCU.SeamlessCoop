@@ -808,7 +808,23 @@ namespace Mods.BattletechUCU.Coop
         /// purpose, or when this game couldn't load the campaign (rejoining would fail the same way).
         /// </summary>
         public static bool ShouldAutoRejoin(string title, ulong knownSteamHost, bool enabled, bool leaving) =>
-            enabled && !leaving && knownSteamHost != 0 && (title == "CONNECTION LOST" || title == "REJOIN FAILED");
+            ShouldAutoRejoin(title, knownSteamHost, null, enabled, leaving);
+
+        /// <summary>The same for a host joined by address (DIRECT ADDRESS or the Local Network list, MOD7-T77).</summary>
+        public static bool ShouldAutoRejoin(string title, ulong knownSteamHost, string knownAddress, bool enabled, bool leaving) =>
+            enabled && !leaving && (knownSteamHost != 0 || !string.IsNullOrWhiteSpace(knownAddress)) && (title == "CONNECTION LOST" || title == "REJOIN FAILED");
+
+        /// <summary>The address to rejoin a host found in UCU's Local Network list (MOD7-T77): its first local address (the
+        /// one UCU's DirectConnectionStrategy connects a list join to), else its remote one, with the port
+        /// ("192.168.1.5:16052"); null with neither or no port.</summary>
+        public static string RejoinAddress(string remote, string local, int port)
+        {
+            string host = !string.IsNullOrWhiteSpace(local) ? local.Trim() : !string.IsNullOrWhiteSpace(remote) ? remote.Trim() : null;
+            if (host == null || port <= 0 || port > 65535) return null;
+            // An IPv6 address has colons, which UCU's GameBrowser.TryParseAddress reads as no port: bare, on its default port only.
+            if (host.IndexOf(':') >= 0) return port == 16052 ? host : null;
+            return host + ":" + port;
+        }
 
         /// <summary>
         /// GuestCanSave: UCU refused a save only because the game is networked (GameInstance.CanSave: IsMultiplayer and not

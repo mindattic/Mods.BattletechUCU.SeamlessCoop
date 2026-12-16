@@ -135,6 +135,8 @@ public class PatchTargetTests
             "GuestLabViewAfterSnapshotPatch", "CameraPositionGuardPatch",
             // 2026-12-16: MechWarriors are checked out in the Barracks (MOD7-T81)
             "PilotPagePatch", "PilotEditPatch", "PilotRequestPatch", "PilotRosterBadgePatch",
+            // 2026-12-16: a host joined from the Local Network list is rejoined after a drop (MOD7-T77)
+            "RememberListHostPatch",
             // 2026-12-15: nothing under SEAMLESS COOP takes the mouse, wheel or ESC (MOD7-T69)
             "CombatInputPatch", "CombatInputBlockedPatch", "CameraInputPatch", "EscapePatch",
             "JoinedHostPatch",

@@ -75,6 +75,20 @@ public class WinAndLeaveTests
         Assert.That(CoopRules.PilotLockText("Player 2", "Medusa"), Does.StartWith("Player 2 is working with Medusa in the Barracks."));
     }
 
+    /// <summary>MOD7-T77: a host joined by address is rejoined after a drop, as a Steam host is.</summary>
+    [Test] public void AHostJoinedByAddressIsRejoined()
+    {
+        Assert.That(CoopRules.ShouldAutoRejoin("CONNECTION LOST", 0, "192.168.1.5:16052", true, false), Is.True);
+        Assert.That(CoopRules.ShouldAutoRejoin("CONNECTION LOST", 0, null, true, false), Is.False);
+        Assert.That(CoopRules.ShouldAutoRejoin("REMOVED FROM CAMPAIGN", 0, "192.168.1.5:16052", true, false), Is.False);
+        Assert.That(CoopRules.RejoinAddress("", "192.168.1.5", 16052), Is.EqualTo("192.168.1.5:16052"));
+        Assert.That(CoopRules.RejoinAddress("8.8.4.4", "10.0.0.2", 16052), Is.EqualTo("10.0.0.2:16052"));
+        Assert.That(CoopRules.RejoinAddress("8.8.4.4", null, 16052), Is.EqualTo("8.8.4.4:16052"));
+        Assert.That(CoopRules.RejoinAddress(null, null, 16052), Is.Null);
+        Assert.That(CoopRules.RejoinAddress("::1", null, 16052), Is.EqualTo("::1"));
+        Assert.That(CoopRules.RejoinAddress("::1", null, 16053), Is.Null);
+    }
+
     /// <summary>MOD7-T82: where each player is on the ship.</summary>
     [Test] public void WhereEachPlayerIs()
     {

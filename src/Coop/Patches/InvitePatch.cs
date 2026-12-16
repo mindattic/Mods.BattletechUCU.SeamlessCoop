@@ -47,6 +47,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             ("auto-host", g => { if (g.Simulation != null && g.Combat == null) AutoHost.Tick(g.Simulation); }),
             ("guests home after a load", GuestsFollowHostOutOfBattlePatch.Tick),
             ("guest wait", g => GuestWait.Tick()),
+            ("address rejoin", g => GuestWait.PumpAddressRejoin()),
             ("join from game", JoinFromGame.Tick),
             ("players overlay", g => PlayersOverlay.Ensure()),
             ("host menu sync", CoopSync.TickHostMenu),
@@ -195,7 +196,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         internal static void StartedAddress(string typed)
         {
             if (string.IsNullOrEmpty(typed) || typed == Address) return;
-            Host = 0; LastHost = 0; Address = typed; Since = DateTime.UtcNow; // a drop rejoins this address's host, never an earlier Steam host
+            Host = 0; LastHost = 0; Address = typed; LastAddress = typed; Since = DateTime.UtcNow; // a drop rejoins this address's host, never an earlier Steam host
             Log.Info("joining " + typed + " by DIRECT ADDRESS; will wait up to " + CoopCore.Settings.WaitForHostSeconds + "s for them to load a save");
         }
 
@@ -220,10 +221,62 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         /// <summary>The Steam host this game last joined (kept after joining), for AutoRejoin.</summary>
         internal static ulong LastHost;
+        /// <summary>The host's address when this game joined by DIRECT ADDRESS or the Local Network list (MOD7-T77).</summary>
+        internal static string LastAddress;
+        static string _rejoinAddress;
+        static bool _rejoinBrowserOpened;
+
+        /// <summary>A drop from a host joined by address: open Join Campaign at the main menu and probe it again (as UCU's
+        /// SteamLobby.PumpJoin does for a Steam host); the probe's own wait (DirectAddressWaitPatch) retries after that.</summary>
+        internal static void RejoinAddress(string address)
+        {
+            Joined();
+            _rejoinAddress = address;
+            _rejoinBrowserOpened = false;
+            Log.Info("connection to the host lost: rejoining " + address + " from the main menu");
+        }
+
+        /// <summary>Every frame: the address rejoin's steps.</summary>
+        internal static void PumpAddressRejoin()
+        {
+            if (_rejoinAddress == null || !HBS.LazySingletonBehavior<UIManager>.HasInstance) return;
+            UIManager ui = HBS.LazySingletonBehavior<UIManager>.Instance;
+            GameBrowser browser = ui.GetFirstModule<GameBrowser>();
+            if (browser != null && browser.Visible)
+            {
+                if (!BrowserReady(browser)) return;
+                string address = _rejoinAddress;
+                _rejoinAddress = null;
+                StartProbe?.Invoke(browser, new object[] { address });
+                return;
+            }
+            MainMenu menu = ui.GetFirstModule<MainMenu>();
+            if (_rejoinBrowserOpened || menu == null || !menu.Visible) return;
+            _rejoinBrowserOpened = true;
+            CampaignProfile.Ensure(() =>
+            {
+                GameBrowser.EnableCampaignDirect();
+                menu.Pool();
+                HBS.LazySingletonBehavior<UIManager>.Instance.GetOrCreateUIModule<GameBrowser>().EnterCampaignMode();
+            });
+        }
+
+        static readonly FieldInfo BrowserCampaign = AccessTools.Field(typeof(GameBrowser), "_campaignMode");
+        static readonly FieldInfo BrowserChannels = AccessTools.Field(typeof(GameBrowser), "_channelCache");
+        static readonly FieldInfo BrowserConnecting = AccessTools.Field(typeof(GameBrowser), "connecting");
+        static readonly FieldInfo BrowserJoining = AccessTools.Field(typeof(GameBrowser), "_joiningGameInfo");
+        static readonly FieldInfo BrowserProbePort = AccessTools.Field(typeof(GameBrowser), "_probePort");
+        static readonly FieldInfo BrowserProbeTarget = AccessTools.Field(typeof(GameBrowser), "_probeSteamTarget");
+
+        /// <summary>The browser can take a probe now (GameBrowser.ProbeSteamHost's own test).</summary>
+        static bool BrowserReady(GameBrowser b) =>
+            BrowserCampaign.GetValue(b) is bool c && c && BrowserChannels.GetValue(b) is System.Collections.ICollection ch && ch.Count > 0
+            && !(BrowserConnecting.GetValue(b) is bool k && k) && BrowserJoining.GetValue(b) == null
+            && BrowserProbePort.GetValue(b) is int p && p == 0 && BrowserProbeTarget.GetValue(b) == null;
 
         internal static void Started(ulong host)
         {
-            if (host != 0) LastHost = host;
+            if (host != 0) { LastHost = host; LastAddress = null; }
             Address = null; // a Steam host now: an earlier DIRECT ADDRESS wait would otherwise be probed instead (Tick)
             if (host != Host) { Host = host; Since = DateTime.UtcNow; Log.Info("joining Steam host " + host + "; will wait up to " + CoopCore.Settings.WaitForHostSeconds + "s for them to load a save"); }
         }
@@ -445,11 +498,41 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 if (MainMenuTaken(__instance)) return; // UCU already handled this drop
-                if (!CoopRules.ShouldAutoRejoin(title, GuestWait.LastHost, CoopCore.Settings.AutoRejoin, CampaignSessionClient.LeaveRequested)) return;
-                GuestWait.Rejoin(GuestWait.LastHost);
+                if (!CoopRules.ShouldAutoRejoin(title, GuestWait.LastHost, GuestWait.LastAddress, CoopCore.Settings.AutoRejoin, CampaignSessionClient.LeaveRequested)) return;
+                if (GuestWait.LastHost != 0) GuestWait.Rejoin(GuestWait.LastHost);
+                else GuestWait.RejoinAddress(GuestWait.LastAddress);
                 body = (body ?? "") + "\n\n" + CoopRules.RejoiningText(CoopCore.Settings.WaitForHostSeconds); // UCU's own popup says it
             }
             catch (Exception e) { Log.Error("could not rejoin the host by itself; accept their invite again", e); }
+        }
+    }
+
+    /// <summary>
+    /// Guest: a host picked from UCU's Local Network list is remembered by its address, so a drop rejoins it (MOD7-T77). A
+    /// probe's join (DIRECT ADDRESS: StartProbe remembered what was typed; Steam: GuestWait.Host) is left as it is.
+    /// </summary>
+    [HarmonyPatch(typeof(GameBrowser), nameof(GameBrowser.ConnectToServer))]
+    internal static class RememberListHostPatch
+    {
+        static void Prefix(object server)
+        {
+            try
+            {
+                if (server == null || GuestWait.Host != 0 || GuestWait.Address != null) return;
+                var t = Traverse.Create(server);
+                string remote = t.Property("RemoteAddress").GetValue<object>()?.ToString() ?? t.Field("RemoteAddress").GetValue<object>()?.ToString();
+                object locals = t.Property("LocalAddresses").GetValue<object>() ?? t.Field("LocalAddresses").GetValue<object>();
+                string local = null;
+                if (locals is System.Collections.IEnumerable list) foreach (object a in list) { if (a != null) { local = a.ToString(); break; } }
+                object portValue = t.Property("Port").GetValue<object>() ?? t.Field("Port").GetValue<object>();
+                int port = portValue != null ? Convert.ToInt32(portValue) : 0;
+                string address = CoopRules.RejoinAddress(remote, local, port);
+                if (address == null) return;
+                GuestWait.LastAddress = address;
+                GuestWait.LastHost = 0;
+                Log.Info("joining a host from the list: a drop rejoins " + address);
+            }
+            catch (Exception e) { Log.Error("could not remember the host's address; a drop won't rejoin by itself", e); }
         }
     }
 

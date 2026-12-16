@@ -99,47 +99,105 @@ namespace Mods.BattletechUCU.Coop.Patches
     }
 
     /// <summary>
-    /// Over each lance portrait, what its player is preparing (owner, 2026-12-15, MOD7-T71: "tiny and discrete and aligned to
-    /// the mech without overlapping it"; "don't put player name above mech portraits"): another player's intent from
-    /// PlayerIntents, in that player's colour, just above the portrait (below it is the quick slot bar). OwnerColorPatch
-    /// notes where each portrait is every frame; CornerButton draws the labels (IMGUI).
+    /// Over each lance portrait, what its player is preparing (owner, 2026-12-15, MOD7-T71: "aligned to the mech without
+    /// overlapping it"; "don't put player name above mech portraits"; MOD7-T73: "the same font but player color with some
+    /// black outline saying 'Prep: Move'"): another player's intent from PlayerIntents, just above the portrait (below it
+    /// are the pilot's name and the quick slot bar). A TextMeshPro label of the game's own, in the font, size and style of
+    /// the portrait's pilot name, in the planner's colour with a black outline; made once per portrait, under its frame,
+    /// so it moves, hides and goes with it. Set from CombatHUDPortrait.LateUpdate (PortraitIntentPatch).
     /// </summary>
     internal static class PortraitNames
     {
-        struct Seen { public Rect Where; public int Frame; }
-        static readonly Dictionary<CombatHUDPortrait, Seen> Shown = new Dictionary<CombatHUDPortrait, Seen>();
-        static GUIStyle _style;
-        static int _size;
+        static readonly Dictionary<CombatHUDPortrait, TMPro.TextMeshProUGUI> Labels = new Dictionary<CombatHUDPortrait, TMPro.TextMeshProUGUI>();
+        static readonly FieldInfo FrameField = AccessTools.Field(typeof(CombatHUDPortrait), "Frame");
+        static bool _failed;
 
-        internal static void Note(CombatHUDPortrait portrait, Rect where) => Shown[portrait] = new Seen { Where = where, Frame = Time.frameCount };
-
-        /// <summary>Draws the labels of the portraits seen in the last couple of frames; forgets the rest.</summary>
-        internal static void Draw()
+        internal static void Show(CombatHUDPortrait portrait)
         {
-            if (Shown.Count == 0) return;
-            CombatGameState combat = UnityGameInstance.BattleTechGame?.Combat;
-            if (combat == null) { Shown.Clear(); return; }
-            foreach (var gone in Shown.Where(kv => kv.Key == null || Time.frameCount - kv.Value.Frame > 2).Select(kv => kv.Key).ToList()) Shown.Remove(gone);
-            int size = Mathf.Max(10, Mathf.RoundToInt(Screen.height / 90f));
-            if (_style == null || _size != size)
+            if (_failed || portrait == null) return;
+            try
             {
-                _size = size;
-                _style = new GUIStyle(CoopLook.Label) { alignment = TextAnchor.LowerCenter, fontSize = size, wordWrap = false };
+                CombatGameState combat = UnityGameInstance.BattleTechGame?.Combat;
+                string owner = null;
+                string text = combat != null ? PlayerIntents.LabelFor(combat, portrait.DisplayedActor, out owner) : null;
+                Labels.TryGetValue(portrait, out TMPro.TextMeshProUGUI label);
+                if (text == null)
+                {
+                    if (label != null && label.gameObject.activeSelf) label.gameObject.SetActive(false);
+                    return;
+                }
+                if (label == null) label = Make(portrait);
+                if (label == null) return;
+                float[] rgb = CoopRules.Rgb(CoopMenu.ColourOf(owner, Math.Max(0, MechOwnership.PlayerOf(combat, portrait.DisplayedActor) - 1)));
+                var colour = new Color(rgb[0], rgb[1], rgb[2], 1f);
+                if (label.text != text) label.text = text;
+                if (label.color != colour) label.color = colour;
+                if (!label.gameObject.activeSelf) label.gameObject.SetActive(true);
             }
-            foreach (var kv in Shown)
-            {
-                Rect at = kv.Value.Where;
-                if (at.width < 8) continue;
-                string text = PlayerIntents.LabelFor(combat, kv.Key.DisplayedActor, out string owner);
-                if (text == null) continue;
-                var r = new Rect(at.x, at.y - size - 3, at.width, size + 2);
-                float[] rgb = CoopRules.Rgb(CoopMenu.ColourOf(owner, Math.Max(0, MechOwnership.PlayerOf(combat, kv.Key.DisplayedActor) - 1)));
-                _style.normal.textColor = new Color(0f, 0f, 0f, 0.8f); // a shadow keeps it readable over the map
-                CoopLook.Fit(new Rect(r.x + 1, r.y + 1, r.width, r.height), text, _style);
-                _style.normal.textColor = new Color(rgb[0], rgb[1], rgb[2], 1f);
-                CoopLook.Fit(r, text, _style);
-            }
+            catch (Exception e) { _failed = true; Log.Error("intent labels over portraits turned off", e); }
         }
+
+        /// <summary>A label above the portrait's frame in its pilot name's look; null if the portrait lacks either.</summary>
+        static TMPro.TextMeshProUGUI Make(CombatHUDPortrait portrait)
+        {
+            foreach (CombatHUDPortrait gone in Labels.Keys.Where(k => k == null).ToList()) Labels.Remove(gone);
+            TMPro.TMP_Text name = portrait.PilotName;
+            var frame = (FrameField?.GetValue(portrait) as Component)?.transform as RectTransform; // an SVGImage (a DLL the mod doesn't reference)
+            if (name == null || frame == null || name.font == null || frame.rect.width < 1f) return null; // laid out next frame
+
+            var go = new GameObject("SeamlessCoopIntent", typeof(RectTransform));
+            go.layer = frame.gameObject.layer;
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(frame, false);
+            float width = frame.rect.width;
+            float scale = frame.lossyScale.y > 0f ? name.transform.lossyScale.y / frame.lossyScale.y : 1f;
+            float size = name.fontSize * scale;
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.sizeDelta = new Vector2(width * 1.2f, size * 1.3f);
+            rt.anchoredPosition = new Vector2(0f, size * 0.25f);
+
+            var label = go.AddComponent<TMPro.TextMeshProUGUI>();
+            label.font = name.font;
+            label.fontSharedMaterial = name.fontSharedMaterial;
+            label.fontStyle = name.fontStyle;
+            label.characterSpacing = name.characterSpacing;
+            label.richText = false;
+            label.raycastTarget = false;
+            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            label.overflowMode = TMPro.TextOverflowModes.Ellipsis; // too long: shrunk to 60%, then "…" (never scrolls)
+            label.enableAutoSizing = true;
+            label.fontSizeMax = size;
+            label.fontSizeMin = size * 0.6f;
+            label.fontSize = size;
+            label.alignment = TMPro.TextAlignmentOptions.Bottom;
+            // The black outline: on this label's own copy of the font material, so the game's text keeps its look.
+            Material m = label.fontMaterial;
+            if (m != null && m.HasProperty(TMPro.ShaderUtilities.ID_OutlineWidth))
+            {
+                label.outlineWidth = 0.3f;
+                label.outlineColor = new Color32(0, 0, 0, 255);
+            }
+            if (m != null && m.HasProperty(TMPro.ShaderUtilities.ID_UnderlayColor)) // a soft dark edge keeps it readable over sand
+            {
+                m.EnableKeyword(TMPro.ShaderUtilities.Keyword_Underlay);
+                m.SetColor(TMPro.ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0f, 0.8f));
+                m.SetFloat(TMPro.ShaderUtilities.ID_UnderlayDilate, 0.6f);
+                m.SetFloat(TMPro.ShaderUtilities.ID_UnderlaySoftness, 0.4f);
+            }
+            go.SetActive(false);
+            Labels[portrait] = label;
+            Log.Info("intent label made over a portrait: font " + name.font.name + ", size " + size.ToString("0.#") + ", outline " + (m != null && m.HasProperty(TMPro.ShaderUtilities.ID_OutlineWidth)));
+            return label;
+        }
+    }
+
+    /// <summary>Sets each lance portrait's intent label (PortraitNames) after the game has drawn the portrait.</summary>
+    [HarmonyPatch(typeof(CombatHUDPortrait), "LateUpdate")]
+    internal static class PortraitIntentPatch
+    {
+        static void Postfix(CombatHUDPortrait __instance) => PortraitNames.Show(__instance);
     }
 
     /// <summary>Colours each lance portrait's border in its owner's colour (ShowOwnerColors; the seat's colour: P1 blue, P2 orange, P3 purple, P4 green unless picked otherwise).</summary>
@@ -176,9 +234,6 @@ namespace Mods.BattletechUCU.Coop.Patches
                     }).ToArray();
                 int c = CoopMenu.ColourOf(owner, Math.Max(0, MechOwnership.PlayerOf(combat, __instance.DisplayedActor) - 1));
                 color.SetValue(frame, _colours[c], null);
-                // Where the portrait is, for its player's intent above it (MOD7-T71).
-                if ((frame as Component)?.transform is RectTransform rt && rt.gameObject.activeInHierarchy)
-                    PortraitNames.Note(__instance, CornerButton.ScreenRect(rt));
             }
             catch (Exception e)
             {

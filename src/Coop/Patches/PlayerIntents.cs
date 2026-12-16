@@ -20,8 +20,9 @@ namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
     /// What each player is preparing, shown to the others (owner, 2026-12-15, MOD7-T71): when a player picks an action for a
-    /// Mech they control (move, sprint, jump, fire, brace...), every other player sees a tiny label in that player's colour
-    /// just above the Mech's pilot portrait: "Preparing to Move", "Bracing" (CoopRules.IntentText). Only changes are sent,
+    /// Mech they control (move, sprint, jump, fire, brace, Precision Strike...), every other player sees a label in that
+    /// player's colour just above the Mech's pilot portrait: "Prep: Move", "Prep: Strike" (CoopRules.IntentText;
+    /// MOD7-T73: the game's portrait font, black outline, PortraitNames). Only changes are sent,
     /// refreshed every 20 s while one stands; a label not refreshed for 60 s, or whose Mech changed hands or died, goes.
     /// Guests send theirs to the host (UCU's campaign request channel, "ccoop|intent|"), the host to everyone.
     /// The local player's own movement circles take their seat colour (TintReticles).
@@ -91,13 +92,26 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (string.IsNullOrEmpty(me)) return;
             SelectionState state = Selection?.ActiveState;
             AbstractActor actor = state?.SelectedActor;
-            string text = actor != null && MechOwnership.OwnerIdOf(combat, actor) == me ? CoopRules.IntentText(state.GetType().Name) : null;
+            string text = actor != null && MechOwnership.OwnerIdOf(combat, actor) == me ? CoopRules.IntentText(state.GetType().Name, ActionName(state)) : null;
             string guid = text != null ? actor.GUID : null;
             bool changed = guid != _sentActor || text != _sentText;
             if (!changed && (text == null || Time.unscaledTime - _sentAt < Refresh)) return;
             if (_sentActor != null && guid != _sentActor) Send(me, _sentActor, "", hosting); // the last Mech's label goes
             if (guid != null) Send(me, guid, text, hosting);
             _sentActor = guid; _sentText = text; _sentAt = Time.unscaledTime;
+        }
+
+        /// <summary>The game's own name for the ability behind a state (an artillery strike); null for the plain and morale
+        /// buttons (move, fire, Precision Strike...), which have their own short words.</summary>
+        static string ActionName(SelectionState state)
+        {
+            try
+            {
+                CombatHUDActionButton button = state.FromButton;
+                if (button == null) return null;
+                return button.Ability?.Def?.Description?.Name;
+            }
+            catch { return null; } // the fixed text stands
         }
 
         static void Send(string me, string actor, string text, bool hosting)

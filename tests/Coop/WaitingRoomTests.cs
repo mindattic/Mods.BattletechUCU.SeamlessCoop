@@ -10,6 +10,14 @@ public class WaitingRoomTests
 {
     static KeyValuePair<ulong, string> M(ulong id, string name) => new KeyValuePair<ulong, string>(id, name);
 
+    [TestCase(3f, true, true, false, true, TestName = "AFriendWaitingOnThePlayersTurnBracesTheLance")]
+    [TestCase(1f, true, true, false, false, TestName = "NotBeforeEveryoneHasSeenTheLine")]
+    [TestCase(9f, false, true, false, false, TestName = "NotOnTheEnemyTurn")]
+    [TestCase(9f, true, false, false, false, TestName = "NotWithNoMechLeftToAct")]
+    [TestCase(9f, true, true, true, false, TestName = "NotWhileSomethingMovesOrFires")]
+    public void TheLanceBracesForAJoiner(float waited, bool playersTurn, bool mechToBrace, bool orderActive, bool expected) =>
+        Assert.That(CoopRules.BraceForJoiner(waited, playersTurn, mechToBrace, orderActive), Is.EqualTo(expected));
+
     [Test]
     public void TheHostAndConnectedPlayersAreNotWaiting()
     {
@@ -38,7 +46,7 @@ public class WaitingRoomTests
         Assert.That(CoopRules.WaitingFriendLine("Ana"), Does.Contain("Ana").And.Contain("load a save"));
         Assert.That(CoopRules.GuestWaitingLine("Hawke"), Is.EqualTo("Waiting for Hawke to load a save"));
         Assert.That(CoopRules.GuestWaitingLine(null), Is.EqualTo("Waiting for the host to load a save"));
-        Assert.That(CoopRules.RejoiningText("Ana"), Does.Contain("every Mech in the lance has had its turn"));
+        Assert.That(CoopRules.RejoiningText("Ana"), Does.Contain("the lance braces"));
         Assert.That(CoopRules.DecodeJoining(CoopRules.EncodeJoining("Ana")), Is.EqualTo("Ana"), "every player is told (MOD7-T70)");
         Assert.That(CoopRules.DecodeJoining(CoopRules.EncodeJoining("")), Is.Null);
         Assert.That(CoopRules.DecodeJoining("ccoop|plan|x"), Is.Null);

@@ -23,7 +23,7 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// (Invite.MainMenuLobby) and a friend who accepts stays a member of it while their game waits (StayInHostLobbyPatch).
     /// The host's PLAYERS lists those members as waiting; they join by themselves when the host loads a save (AutoHost,
     /// GuestWait's retries). Also, on the host in battle, who is rejoining: UCU lets them in only at a turn boundary,
-    /// so the host is told to finish the current Mech's turn.
+    /// so every player is told and the lance braces (MOD7-T75).
     /// </summary>
     internal static class WaitingRoom
     {
@@ -109,8 +109,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                 string name = CoopMenu.NameOf(id);
                 names.Add(name);
                 if (!RejoinSince.ContainsKey(id)) RejoinSince[id] = Time.unscaledTime;
-                // UCU sends a joiner the battle only when the turn passes to another team, so once every Mech in the lance has had
-                // its turn (NOTES: MOD7-T58, MOD7-T72), so every player is told, every 15 s while they wait (MOD7-T70).
+                // UCU sends a joiner the battle only when the turn passes to another team (NOTES: MOD7-T58, MOD7-T72): every
+                // player is told, every 15 s while they wait (MOD7-T70), and the lance braces (MOD7-T75).
                 bool due = !RejoinTold.TryGetValue(id, out float told) || Time.unscaledTime - told > 15f;
                 if (queued.Contains(id) && Time.unscaledTime - RejoinSince[id] > 3f && due)
                 {
@@ -121,6 +121,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                     foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host)) CoopSync.Send(s, payload);
                 }
             }
+            if (queued.Count > 0) BraceForJoiner(game.Combat, queued.Max(id => Time.unscaledTime - RejoinSince[id]));
             if (ids.Count > 0) LogRejoinGates(host, game.Combat);
             if (queued.Count == 0 && _bannerHost) _banner = null; // nobody waits on a turn any more: the line goes
             return names;
@@ -179,6 +180,31 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (acting != null) MechOwnership.Tell(combat, acting, CoopRules.RejoiningText(name));
             }
             catch (Exception e) { Log.Error("could not show the joining notice", e); }
+        }
+
+        static bool _braceBroken;
+
+        /// <summary>Host, once a second while a friend waits: the next Mech of the players' turn braces, the game's own DONE
+        /// for one Mech (as the HUD's BRACE), the one already acting first; so the turn passes and UCU lets the friend in
+        /// (MOD7-T75).</summary>
+        static void BraceForJoiner(CombatGameState combat, float waited)
+        {
+            if (_braceBroken) return;
+            try
+            {
+                TurnDirector td = combat.TurnDirector;
+                Team team = combat.LocalPlayerTeam;
+                if (td == null || team == null || td.IsMissionOver) return;
+                bool order = combat.StackManager != null && combat.StackManager.IsAnyOrderActive;
+                bool ours = ReferenceEquals(td.ActiveTurnActor, team);
+                AbstractActor next = !ours ? null
+                    : team.units.FirstOrDefault(u => u != null && !u.IsDead && u.HasBegunActivation && !u.HasActivatedThisRound)
+                      ?? (team.GetUnusedUnitsForCurrentPhase() ?? new List<AbstractActor>()).FirstOrDefault(u => u != null && !u.IsDead);
+                if (!CoopRules.BraceForJoiner(waited, ours, next != null, order)) return;
+                Log.Info("a friend is joining: " + next.DisplayName + " braces (round " + td.CurrentRound + ")");
+                combat.MessageCenter.PublishMessage(new ReserveActorInvocation(next, ReserveActorAction.DONE, td.CurrentRound));
+            }
+            catch (Exception e) { _braceBroken = true; Log.Error("could not brace the lance for a joiner; they come in when the turn ends", e); }
         }
 
         static float _gatesLogged = -10f;

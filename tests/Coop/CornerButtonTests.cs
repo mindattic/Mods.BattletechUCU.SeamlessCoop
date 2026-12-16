@@ -71,19 +71,31 @@ public class CornerButtonTests
 /// <summary>What each player is preparing, over their portraits (MOD7-T71).</summary>
 public class IntentTests
 {
-    [TestCase("SelectionStateMove", "Preparing to Move")]
-    [TestCase("SelectionStateSprint", "Preparing to Sprint")]
-    [TestCase("SelectionStateJump", "Preparing to Jump")]
-    [TestCase("SelectionStateFire", "Preparing to Fire")]
-    [TestCase("SelectionStateDoneWithMech", "Bracing")]
+    [TestCase("SelectionStateMove", "Prep: Move")]
+    [TestCase("SelectionStateSprint", "Prep: Sprint")]
+    [TestCase("SelectionStateJump", "Prep: Jump")]
+    [TestCase("SelectionStateFire", "Prep: Attack")]
+    [TestCase("SelectionStateDoneWithMech", "Prep: Brace")]
+    [TestCase("SelectionStateMoraleAttack", "Prep: Strike")]
+    [TestCase("SelectionStateConfirmMorale", "Prep: Vigil")]
+    [TestCase("SelectionStateSensorLock", "Prep: Lock")]
     [TestCase("SelectionStateNoActionAvailable", null)]
     [TestCase(null, null)]
     public void ASelectionStateNamesItsPlan(string state, string text) => Assert.That(CoopRules.IntentText(state), Is.EqualTo(text));
 
+    [TestCase("SelectionStateMoraleAttack", "Called Shot", "Prep: Strike")]
+    [TestCase("SelectionStateMWTargetSingleEnemy", "<b>Artillery</b> Strike", "Prep: Strike")]
+    [TestCase("SelectionStateCommandTargetTwoPoints", "Strafe|Run", "Prep: StrafeRun")]
+    [TestCase("SelectionStateAbilityInstant", "Supercalifragilistic", "Prep: Supercalifra")]
+    [TestCase("SelectionStateAbilityInstant", "", null)]
+    [TestCase("SelectionStateMove", "Anything", "Prep: Move")]
+    public void TheGamesOwnButtonNameNamesAnAbility(string state, string action, string text) =>
+        Assert.That(CoopRules.IntentText(state, action), Is.EqualTo(text));
+
     [Test]
     public void AnIntentRoundTripsAndAClearIsEmpty()
     {
-        Assert.That(CoopRules.DecodeIntent(CoopRules.EncodeIntent("p2", "guid-1", "Bracing")), Is.EqualTo(new[] { "p2", "guid-1", "Bracing" }));
+        Assert.That(CoopRules.DecodeIntent(CoopRules.EncodeIntent("p2", "guid-1", "Prep: Brace")), Is.EqualTo(new[] { "p2", "guid-1", "Prep: Brace" }));
         Assert.That(CoopRules.DecodeIntent(CoopRules.EncodeIntent("p2", "guid-1", "")), Is.EqualTo(new[] { "p2", "guid-1", "" }));
     }
 

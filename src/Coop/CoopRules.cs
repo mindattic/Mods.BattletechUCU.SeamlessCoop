@@ -41,9 +41,19 @@ namespace Mods.BattletechUCU.Coop
 
         public static string GuestWaitingLine(string host) => "Waiting for " + (string.IsNullOrEmpty(host) ? "the host" : host) + " to load a save";
 
-        public static string RejoiningLine(string name) => name + " · joining: comes in when the lance's turn ends"; // MOD7-T57: say what it waits on (MOD7-T72: the whole lance)
+        public static string RejoiningLine(string name) => name + " · joining: comes in as the turn ends"; // MOD7-T57: say what it waits on (MOD7-T75: the lance braces)
 
-        public static string RejoiningText(string name) => name + " is joining: they come in once every Mech in the lance has had its turn.";
+        public static string RejoiningText(string name) => name + " is joining: the lance braces and they come in as the turn ends.";
+
+        /// <summary>
+        /// The host braces the players' lance for a friend waiting to join mid-battle (owner, 2026-12-15, MOD7-T75: "make it
+        /// so everyone on the team just braces, that way it will be enemy turn and the player 2 can join"): UCU lets a joiner
+        /// in only when the turn passes to another team. Once the friend has waited 3 s (everyone has seen the line), on the
+        /// players' turn (in combat or before contact), with nothing moving or firing and a Mech left to act: it braces (one
+        /// a second, until the turn passes).
+        /// </summary>
+        public static bool BraceForJoiner(float waitedSeconds, bool playersTurn, bool mechToBrace, bool orderActive) =>
+            waitedSeconds >= 3f && playersTurn && mechToBrace && !orderActive;
 
         /// <summary>The host tells every guest a player waits for the lance's turn to end (MOD7-T70, MOD7-T72): "ccoop|joining|name".</summary>
         public static string EncodeJoining(string name) => SyncPrefix + "joining|" + (name ?? "").Replace("|", "/");
@@ -382,7 +392,7 @@ namespace Mods.BattletechUCU.Coop
                 ("THE MISSION",
                  b + "The host picks the contract and fills the lance, as in single player.\n"
                  + b + "Each friend with a slot presses READY in MISSION SETUP; the host's button becomes DEPLOY once all are ready.\n"
-                 + b + "In battle each player moves and fires their own Mechs; the others' carry their player's colour, and a small line over their portrait says what that player is preparing (Preparing to Move, Bracing...).\n"
+                 + b + "In battle each player moves and fires their own Mechs; the others' carry their player's colour, and a small line over their portrait says what that player is preparing (Prep: Move, Prep: Attack, Prep: Strike...).\n"
                  + b + "Afterwards every Mech, with its damage, its MechWarrior and the salvage, comes home to the host's company, whoever played it."),
                 ("THE SHIP",
                  b + "Everyone has every ship screen: Mech Bay and Mech Lab, Store, Barracks, Engineering, the Star Map and contracts.\n"
@@ -801,27 +811,59 @@ namespace Mods.BattletechUCU.Coop
         }
 
         /// <summary>
-        /// What a player is preparing with their selected Mech, from the game's selection state (owner, 2026-12-15, MOD7-T71:
-        /// "type out a tiny label above their pilot portrait like 'Preparing to Move' or 'Preparing to Fire', 'Preparing to
-        /// Jump' 'Bracing' just so other players know"); null for a state that plans nothing (no Mech picked yet).
+        /// What a player is preparing with their selected Mech, from the game's selection state (owner, 2026-12-15, MOD7-T71,
+        /// MOD7-T73: "the same font but player color with some black outline saying 'Prep: Move' or 'Prep: Attack' or 'Prep:
+        /// Precision Strike' etc, so you know exactly what every other player and mech are about to do"; "use small words for
+        /// 'Precision strike' like 'PREP: STRIKE' or 'PREP: VIGIL'"): "Prep: Move", one short word. action is the game's own
+        /// name for an ability's button: its last word names it ("Artillery Strike" = "Prep: Strike"). Null for a state that
+        /// plans nothing (no Mech picked yet).
         /// </summary>
-        public static string IntentText(string selectionState)
+        public static string IntentText(string selectionState, string action = null)
         {
+            string named = Prep(action);
             switch (selectionState)
             {
-                case "SelectionStateMove": case "SelectionStateShadowMove": return "Preparing to Move";
-                case "SelectionStateMoveBackward": return "Preparing to Reverse";
-                case "SelectionStateSprint": return "Preparing to Sprint";
-                case "SelectionStateJump": return "Preparing to Jump";
-                case "SelectionStateFire": case "SelectionStateFireMulti": return "Preparing to Fire";
-                case "SelectionStateMoraleAttack": return "Preparing a Called Shot";
-                case "SelectionStateSensorLock": return "Preparing a Sensor Lock";
-                case "SelectionStateActiveProbe": return "Preparing an Active Probe";
-                case "SelectionStateCoolantVent": return "Preparing to Vent";
-                case "SelectionStateDoneWithMech": return "Bracing";
-                case "SelectionStateEject": return "Preparing to Eject";
+                case "SelectionStateMove": case "SelectionStateShadowMove": return "Prep: Move";
+                case "SelectionStateMoveBackward": return "Prep: Reverse";
+                case "SelectionStateSprint": return "Prep: Sprint";
+                case "SelectionStateJump": return "Prep: Jump";
+                case "SelectionStateFire": case "SelectionStateFireMulti": return "Prep: Attack";
+                case "SelectionStateMoraleAttack": return "Prep: Strike"; // Precision Strike
+                case "SelectionStateConfirmMorale": return "Prep: Vigil"; // Vigilance
+                case "SelectionStateSensorLock": return "Prep: Lock";
+                case "SelectionStateActiveProbe": return "Prep: Probe";
+                case "SelectionStateCoolantVent": return "Prep: Vent";
+                case "SelectionStateDoneWithMech": return "Prep: Brace";
+                case "SelectionStateEject": return "Prep: Eject";
+                case "SelectionStateAbilityInstant":
+                case "SelectionStateMWTargetSingleAlly": case "SelectionStateMWTargetSingleEnemy":
+                case "SelectionStateCommandInstant": case "SelectionStateCommandSpawnTarget":
+                case "SelectionStateCommandTargetSingleAlly": case "SelectionStateCommandTargetSingleEnemy":
+                case "SelectionStateCommandTargetSinglePoint": case "SelectionStateCommandTargetTwoPoints":
+                    return named;
                 default: return null;
             }
+        }
+
+        /// <summary>"Prep: " and the last word of a button's name, cleaned of markup and the message separator, at most 12
+        /// letters; null if none.</summary>
+        static string Prep(string action)
+        {
+            if (string.IsNullOrEmpty(action)) return null;
+            var sb = new System.Text.StringBuilder();
+            bool tag = false;
+            foreach (char c in action)
+            {
+                if (c == '<') { tag = true; continue; }
+                if (c == '>') { tag = false; continue; }
+                if (tag || c == '|' || char.IsControl(c)) continue;
+                sb.Append(c);
+            }
+            string[] words = sb.ToString().Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0) return null;
+            string name = words[words.Length - 1];
+            if (name.Length > 12) name = name.Substring(0, 12);
+            return "Prep: " + name;
         }
 
         /// <summary>A player's intent for one Mech, sent to the host and from the host to everyone: "ccoop|intent|player|mech|text";

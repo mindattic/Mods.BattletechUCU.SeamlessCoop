@@ -134,6 +134,23 @@ namespace Mods.BattletechUCU.Coop.Patches
         static int _tintColour = -1;
         static CombatMovementReticle _tintedReticle;
         static bool _tintFailed;
+        static bool _reported;
+        static readonly Dictionary<MeshRenderer, Material> TintedMeshes = new Dictionary<MeshRenderer, Material>();
+
+        /// <summary>The colour on m's tint property, keeping its alpha; 1 when it has one. report names what each part is.</summary>
+        static int Tint(Material m, float[] rgb, string part, List<string> report)
+        {
+            foreach (string prop in new[] { "_Color", "_TintColor" })
+                if (m.HasProperty(prop))
+                {
+                    Color was = m.GetColor(prop);
+                    m.SetColor(prop, new Color(rgb[0], rgb[1], rgb[2], was.a));
+                    if (!_reported) report.Add(part + " " + m.shader?.name + " " + prop);
+                    return 1;
+                }
+            if (!_reported) report.Add(part + " " + m.shader?.name + " no tint");
+            return 0;
+        }
 
         static void TintReticles(CombatGameState combat)
         {
@@ -147,11 +164,14 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (reticle != _tintedReticle)
                 {
                     foreach (Material old in Tinted.Values) if (old != null) UnityEngine.Object.Destroy(old);
-                    Tinted.Clear(); _tintedReticle = reticle; _tintColour = -1;
+                    foreach (Material old in TintedMeshes.Values) if (old != null) UnityEngine.Object.Destroy(old);
+                    Tinted.Clear(); TintedMeshes.Clear(); _tintedReticle = reticle; _tintColour = -1;
                 }
                 if (colour == _tintColour) return;
                 _tintColour = colour;
                 float[] rgb = CoopRules.Rgb(colour);
+                int tinted = 0;
+                var report = new List<string>();
                 foreach (GameObject part in new[] { reticle.StartReticle, reticle.EndReticle, reticle.HeightPreviewCircle })
                 {
                     if (part == null) continue;
@@ -164,10 +184,18 @@ namespace Mods.BattletechUCU.Coop.Patches
                             Tinted[decal] = m;
                             decal.DecalMaterial = m; // this reticle's own copy: nothing else shares it
                         }
-                        foreach (string prop in new[] { "_Color", "_TintColor" })
-                            if (m.HasProperty(prop)) { Color was = m.GetColor(prop); m.SetColor(prop, new Color(rgb[0], rgb[1], rgb[2], was.a)); }
+                        tinted += Tint(m, rgb, decal.name, report);
+                    }
+                    // The circles drawn as meshes (the end circle's fill): their own material instance; the game only
+                    // sets _RadialFill on them through a property block, which leaves the colour alone.
+                    foreach (MeshRenderer mesh in part.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (mesh == null || mesh.sharedMaterial == null) continue;
+                        if (!TintedMeshes.TryGetValue(mesh, out Material m) || m == null) { m = mesh.material; TintedMeshes[mesh] = m; }
+                        tinted += Tint(m, rgb, mesh.name, report);
                     }
                 }
+                if (!_reported) { _reported = true; Log.Info("movement circles: " + tinted + " parts take the player's colour (" + string.Join("; ", report.ToArray()) + ")"); }
             }
             catch (Exception e) { _tintFailed = true; Log.Error("movement circles keep the game's colour", e); }
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using BattleTech;
 using BattleTech.Network;
@@ -154,7 +155,8 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 string id = session?.PlayerID;
-                if (string.IsNullOrEmpty(id) || id == CoopMenu.LocalId || CampaignSessionHost.Active == null) return;
+                CampaignSessionHost host = CampaignSessionHost.Active;
+                if (string.IsNullOrEmpty(id) || id == CoopMenu.LocalId || host == null || !FixedLanceSplitPatch.Clients(host).Contains(session)) return; // only a player UCU took in
                 Invite.OnConnected(CoopMenu.NameOf(id)); // UCU's own name for them (their handle)
                 CoopSync.Welcome(session);
             }
@@ -183,7 +185,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         internal static void StartedAddress(string typed)
         {
             if (string.IsNullOrEmpty(typed) || typed == Address) return;
-            Host = 0; Address = typed; Since = DateTime.UtcNow;
+            Host = 0; LastHost = 0; Address = typed; Since = DateTime.UtcNow; // a drop rejoins this address's host, never an earlier Steam host
             Log.Info("joining " + typed + " by DIRECT ADDRESS; will wait up to " + CoopCore.Settings.WaitForHostSeconds + "s for them to load a save");
         }
 
@@ -255,6 +257,11 @@ namespace Mods.BattletechUCU.Coop.Patches
                 else { Log.Info("Join Campaign closed: stopped waiting for " + Address); Joined(); }
                 return;
             }
+            // Steam: probe again through Join Campaign. Closed after UCU opened it (no probe would run, so the wait never
+            // timed out and the next Join Campaign probed this old host): stop, as the DIRECT ADDRESS branch does.
+            UnityEngine.Object open = UnityEngine.Object.FindObjectOfType(GuestWaitStartPatch.Browser);
+            bool browserUp = open is UnityEngine.Behaviour ob && ob.isActiveAndEnabled;
+            if (!browserUp && BrowserOpened?.GetValue(null) is bool opened && opened) { Log.Info("Join Campaign closed: stopped waiting for the Steam host"); Joined(); return; }
             PendingHost.SetValue(null, Host); // SteamLobby.PumpJoin probes it again on the next frame
         }
 
@@ -278,6 +285,32 @@ namespace Mods.BattletechUCU.Coop.Patches
         static void Postfix(ulong steamId, bool __result)
         {
             if (__result) GuestWait.Started(steamId);
+        }
+    }
+
+    /// <summary>
+    /// Every Join Campaign connection (a Local Network list pick, a DIRECT ADDRESS, a Steam probe's reply) goes through
+    /// GameBrowser.JoinGame(NetworkGameInfo): remember that host for AutoRejoin, or forget the last Steam host when it is
+    /// a LAN or address host (NetworkGameInfo is in BattleTech.Common, not referenced: RemoteAddress is read by name).
+    /// </summary>
+    [HarmonyPatch]
+    internal static class JoinedHostPatch
+    {
+        static MethodBase TargetMethod() => AccessTools.GetDeclaredMethods(GuestWaitStartPatch.Browser)
+            .FirstOrDefault(m => m.Name == "JoinGame" && m.IsPublic && m.GetParameters().Length == 1);
+
+        static void Prefix(object gameInfo)
+        {
+            try
+            {
+                if (gameInfo == null) return;
+                string address = Traverse.Create(gameInfo).Property("RemoteAddress").GetValue() as string
+                    ?? Traverse.Create(gameInfo).Field("RemoteAddress").GetValue() as string;
+                ulong host = CoopRules.SteamHostOf(address);
+                if (host != GuestWait.LastHost) Log.Info(host != 0 ? "joining Steam host " + host : "joining a LAN or address host: a drop won't rejoin the last Steam host");
+                GuestWait.LastHost = host;
+            }
+            catch (Exception e) { Log.Error("could not note which host this game joins", e); }
         }
     }
 

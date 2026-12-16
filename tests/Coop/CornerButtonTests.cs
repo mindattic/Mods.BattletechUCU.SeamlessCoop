@@ -97,4 +97,31 @@ public class IntentTests
         Assert.That(CoopRules.DecodeIntent("ccoop|plan|x"), Is.Null);
         Assert.That(CoopRules.DecodeIntent(null), Is.Null);
     }
+    [Test]
+    public void OnTheShipTheButtonSitsLeftOfFunds()
+    {
+        // menu button at 1560, FUNDS panel 1380-1550 on the same line, the button wanted at 1530 (left of the menu, gutter 6)
+        var target = new CoopRules.Box(1530, 52, 24, 24);
+        var funds = new CoopRules.Box(1380, 54, 170, 22);
+        var placed = CoopRules.PastObstacles(target, 6, new[] { funds });
+        Assert.That(placed.Right, Is.EqualTo(1374).Within(0.01));
+        Assert.That(placed.Y, Is.EqualTo(52));
+    }
+
+    [Test]
+    public void SomethingBelowTheLineDoesNotMoveIt()
+    {
+        var target = new CoopRules.Box(1530, 52, 24, 24);
+        var timeline = new CoopRules.Box(1400, 110, 200, 20);
+        Assert.That(CoopRules.PastObstacles(target, 6, new[] { timeline }).X, Is.EqualTo(1530));
+    }
+
+    [Test]
+    public void AtTheMainMenuItSitsLeftOfTheProfile()
+    {
+        var profile = new CoopRules.Box(1300, 72, 50, 50);
+        var b = CoopRules.LeftOfPanel(profile, 939);
+        Assert.That(b.Right, Is.LessThan(1300));
+        Assert.That(b.CentreY, Is.EqualTo(profile.CentreY).Within(0.01));
+    }
 }

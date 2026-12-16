@@ -50,49 +50,52 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (area.width < 60 || area.height <= 0) return;
             float rowH = Mathf.Ceil(font * 1.9f), labelW = Mathf.Min(area.width * 0.42f, font * 12f);
             GUI.BeginGroup(area);
-            float y = -_scroll;
-            void Section(string t)
+            try
             {
-                GUI.Label(new Rect(0, y, area.width, rowH), t, _section);
-                GameLook.Box(new Rect(0, y + rowH - 2, area.width, 1), CoopLook.Line);
-                y += rowH + font * 0.3f;
-            }
-            void Check(string name, bool on, Action flip)
-            {
-                var row = new Rect(0, y, labelW + rowH, rowH);
-                var box = new Rect(labelW, y + rowH * 0.2f, rowH * 0.6f, rowH * 0.6f);
-                GUI.Label(new Rect(0, y, labelW, rowH), name, _label);
-                GameLook.Box(box, on ? CoopLook.Amber : new Color(0, 0, 0, 0.3f));
-                GameLook.Outline(box, on ? CoopLook.Frame : GameLook.Line, 1);
-                if (Clicked(e, row)) { e.Use(); flip(); }
-                y += rowH;
-            }
+                float y = -_scroll;
+                void Section(string t)
+                {
+                    GUI.Label(new Rect(0, y, area.width, rowH), t, _section);
+                    GameLook.Box(new Rect(0, y + rowH - 2, area.width, 1), CoopLook.Line);
+                    y += rowH + font * 0.3f;
+                }
+                void Check(string name, bool on, Action flip)
+                {
+                    var row = new Rect(0, y, labelW + rowH, rowH);
+                    var box = new Rect(labelW, y + rowH * 0.2f, rowH * 0.6f, rowH * 0.6f);
+                    GUI.Label(new Rect(0, y, labelW, rowH), name, _label);
+                    GameLook.Box(box, on ? CoopLook.Amber : new Color(0, 0, 0, 0.3f));
+                    GameLook.Outline(box, on ? CoopLook.Frame : GameLook.Line, 1);
+                    if (Clicked(e, row)) { e.Use(); flip(); }
+                    y += rowH;
+                }
 
-            Section("MANUAL");
-            GUI.Label(new Rect(0, y, labelW, rowH), "HOW CO-OP WORKS", _label);
-            var open = new Rect(labelW, y + 3, Mathf.Min(font * 10f, area.width - labelW), rowH - 6);
-            Chip(open, "OPEN MANUAL", false);
-            if (Clicked(e, open)) { e.Use(); SeamlessCoopScreen.Close(); CoopManual.Show(); } // a game popup: it would open under this window
-            y += rowH + font * 0.6f;
+                Section("MANUAL");
+                GUI.Label(new Rect(0, y, labelW, rowH), "HOW CO-OP WORKS", _label);
+                var open = new Rect(labelW, y + 3, Mathf.Min(font * 10f, area.width - labelW), rowH - 6);
+                Chip(open, "OPEN MANUAL", false);
+                if (Clicked(e, open)) { e.Use(); SeamlessCoopScreen.Close(); CoopManual.Show(); } // a game popup: it would open under this window
+                y += rowH + font * 0.6f;
 
-            Section("DISPLAY");
-            GUI.Label(new Rect(0, y, labelW, rowH), "TEXT SIZE", _label);
-            int[] sizes = CoopRules.TextSizeSteps;
-            int chosen = CoopRules.NearestTextSizeStep(PanelOptions.TextSize);
-            float cw = Mathf.Max(font * 3f, (area.width - labelW) / sizes.Length - 4);
-            for (int i = 0; i < sizes.Length; i++)
-            {
-                var r = new Rect(labelW + i * (cw + 4), y + 3, cw, rowH - 6);
-                Chip(r, sizes[i] + "%", i == chosen);
-                if (Clicked(e, r)) { e.Use(); PanelOptions.TextSize = sizes[i]; }
+                Section("DISPLAY");
+                GUI.Label(new Rect(0, y, labelW, rowH), "TEXT SIZE", _label);
+                int[] sizes = CoopRules.TextSizeSteps;
+                int chosen = CoopRules.NearestTextSizeStep(PanelOptions.TextSize);
+                float cw = Mathf.Max(font * 3f, (area.width - labelW) / sizes.Length - 4);
+                for (int i = 0; i < sizes.Length; i++)
+                {
+                    var r = new Rect(labelW + i * (cw + 4), y + 3, cw, rowH - 6);
+                    Chip(r, sizes[i] + "%", i == chosen);
+                    if (Clicked(e, r)) { e.Use(); PanelOptions.TextSize = sizes[i]; }
+                }
+                y += rowH + font * 0.6f;
+
+                Section("GAME");
+                Check("SKIP INTROS", SkipIntros.On, () => SkipIntros.On = !SkipIntros.On);
+                Check("SKIP MANUAL", SkipManual.On, () => SkipManual.On = !SkipManual.On);
+                _total = y + _scroll;
             }
-            y += rowH + font * 0.6f;
-
-            Section("GAME");
-            Check("SKIP INTROS", SkipIntros.On, () => SkipIntros.On = !SkipIntros.On);
-            Check("SKIP MANUAL", SkipManual.On, () => SkipManual.On = !SkipManual.On);
-            GUI.EndGroup();
-            _total = y + _scroll;
+            finally { GUI.EndGroup(); }
         }
 
         internal static void DrawCheats(Rect area, int font, Event e)

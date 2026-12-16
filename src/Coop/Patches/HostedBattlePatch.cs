@@ -33,6 +33,14 @@ namespace Mods.BattletechUCU.Coop.Patches
                 CampaignSessionHost host = CampaignSessionHost.Active;
                 if (!CoopRules.HostedBattleIsCoop(CoopCore.Settings.HostedBattlesAreCoop, host != null,
                         host == null ? 0 : FixedLanceSplitPatch.ClientCount(host), false)) return;
+                // UCU marks the battle co-op before BeginCoopContract, which throws "CMP-8 needs the host session" while the
+                // host's own session is still connecting (a contract started the moment hosting began): that left a co-op
+                // battle with no unit map. Not in yet: single player, as in UCU.
+                if (!HostBeforeRestartedContractPatch.HostSessionIn(UnityGameInstance.BattleTechGame))
+                {
+                    Log.Info("contract launched before the host's session came in: this battle is single player as in UCU");
+                    return;
+                }
                 __result = true;
                 Log.Info("contract launched while hosting with nobody connected: it starts as a co-op battle, so a friend can join mid-battle");
             }
@@ -163,7 +171,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             game.LaunchContract(contract, guid);
         }
 
-        static bool HostSessionIn(GameInstance game)
+        internal static bool HostSessionIn(GameInstance game)
         {
             try
             {

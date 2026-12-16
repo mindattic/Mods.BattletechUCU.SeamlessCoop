@@ -82,7 +82,7 @@ Work feature by feature: port it, keep its tests, build, play it with two copies
 - When the host loads a save, everyone waiting comes in.
 - The team follows the host through every load and to the main menu.
 - A dropped friend rejoins by themselves.
-- The host's Esc > LOAD keeps the party.
+- The host's Esc > LOAD keeps the party (UCU's own LOAD no longer ends the session).
 
 **Mod:**
 - `InvitePatch.cs`:
@@ -97,7 +97,6 @@ Work feature by feature: port it, keep its tests, build, play it with two copies
   - `WaitingRoom` reads the lobby members, plus UCU's `rejoinQueue` / `rejoinWaiting` to say who is rejoining.
 - `FollowHostPatch.cs`:
   - `FollowHostToOtherCampaignPatch` on `CampaignSessionClient.FinishSet`: reload when the host's campaign changed;
-  - `HostLoadKeepsPartyPatch`: LOAD no longer ends the session.
 - `CoopSync.TickHostMenu`: tells guests the host is at the main menu.
 - `EarlyCoopLoadersPatch.cs`: installs UCU's co-op battle-load fixes at the main menu.
 

@@ -117,8 +117,6 @@ public class PatchTargetTests
             "GuestBreakAlliancePatch", "GuestAllianceButtonsPatch", "GuestHeraldryPatch", "GuestSaveAndQuitPatch", "GuestLoadPatch",
             // v2.4.4-5B: skip intros (UCU's SkipIntro.Enabled, on by default)
             "SkipIntroEnabledPatch",
-            // v2.4.5-5B: the host's Esc > Load keeps the party (UCU ended the session first)
-            "HostLoadKeepsPartyPatch",
             // v2.4.5-5B: a dropped guest rejoins the same Steam host by itself
             "AutoRejoinPatch",
             // Skirmish is UCU's own; a skirmish started while the party waits at the main menu plays alone
@@ -129,6 +127,9 @@ public class PatchTargetTests
             "OwnerPopupFollowsPlanPatch", "GuestEventChoicePatch", "CoopMenuButtonPatch",  "SecondPlayerProfilePatch", "SecondPlayerProfileSavePatch",
             // 2026-12-15: what each player is preparing, over their portraits (MOD7-T71)
             "IntentSelectionPatch", "IntentHostPatch",
+            // 2026-12-15: nothing under SEAMLESS COOP takes the mouse, wheel or ESC (MOD7-T69)
+            "CombatInputPatch", "CombatInputBlockedPatch", "CameraInputPatch", "EscapePatch",
+            "JoinedHostPatch",
             // 2026-12-12: the waiting room (MOD7-T25)
             "StayInHostLobbyPatch", "DirectAddressWaitPatch", "LanListPatch", "HostBeforeRestartedContractPatch",
         }.OrderBy(n => n, StringComparer.Ordinal)));

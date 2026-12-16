@@ -109,8 +109,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                 string name = CoopMenu.NameOf(id);
                 names.Add(name);
                 if (!RejoinSince.ContainsKey(id)) RejoinSince[id] = Time.unscaledTime;
-                // UCU sends a joiner the battle only when the Mech acting now ends its turn (NOTES: MOD7-T58), so every player
-                // is told, over that Mech, every 15 s while they wait (MOD7-T70: the acting player may be a guest).
+                // UCU sends a joiner the battle only when the turn passes to another team, so once every Mech in the lance has had
+                // its turn (NOTES: MOD7-T58, MOD7-T72), so every player is told, every 15 s while they wait (MOD7-T70).
                 bool due = !RejoinTold.TryGetValue(id, out float told) || Time.unscaledTime - told > 15f;
                 if (queued.Contains(id) && Time.unscaledTime - RejoinSince[id] > 3f && due)
                 {
@@ -122,10 +122,11 @@ namespace Mods.BattletechUCU.Coop.Patches
                 }
             }
             if (ids.Count > 0) LogRejoinGates(host, game.Combat);
+            if (queued.Count == 0 && _bannerHost) _banner = null; // nobody waits on a turn any more: the line goes
             return names;
         }
 
-        /// <summary>Guest (any thread): the host says a player is waiting for the acting Mech's turn to end.</summary>
+        /// <summary>Guest (any thread): the host says a player is waiting for the lance's turn to end.</summary>
         internal static bool ReceiveJoining(string payload)
         {
             string name = CoopRules.DecodeJoining(payload);
@@ -141,9 +142,36 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (game?.Combat != null) ShowJoining(game.Combat, name);
         }
 
-        /// <summary>The notice over the Mech acting now (the one whose turn the joiner waits for), else over this player's first Mech.</summary>
+        static string _banner;
+        static float _bannerUntil;
+        static bool _bannerHost;
+        static GUIStyle _bannerStyle;
+
+        /// <summary>
+        /// The joining notice as a steady line at the top of the battle screen, for every player while the join waits (the
+        /// floating text over a Mech lasts seconds, and at a round's start nobody is acting, so it was easy to miss). The
+        /// host clears it once nobody waits on a turn; on a guest it lapses 20 s after the host's last notice.
+        /// </summary>
+        internal static void DrawBanner()
+        {
+            if (_banner == null || Time.unscaledTime > _bannerUntil) return;
+            int size = Mathf.Max(12, Screen.height / 55);
+            if (_bannerStyle == null || _bannerStyle.fontSize != size)
+                _bannerStyle = new GUIStyle(CoopLook.Label) { alignment = TextAnchor.MiddleCenter, fontSize = size, wordWrap = false };
+            var r = new Rect(0, Screen.height * 0.085f, Screen.width, size * 1.6f);
+            _bannerStyle.normal.textColor = new Color(0f, 0f, 0f, 0.8f);
+            GUI.Label(new Rect(r.x + 1, r.y + 1, r.width, r.height), _banner, _bannerStyle);
+            _bannerStyle.normal.textColor = Color.white;
+            GUI.Label(r, _banner, _bannerStyle);
+        }
+
+        /// <summary>The notice over the Mech acting now (the one whose turn the joiner waits for), else over this player's
+        /// first Mech, and on the steady line at the top (DrawBanner).</summary>
         static void ShowJoining(CombatGameState combat, string name)
         {
+            _banner = CoopRules.RejoiningText(name);
+            _bannerUntil = Time.unscaledTime + 20f;
+            _bannerHost = CampaignSessionHost.Active != null;
             try
             {
                 AbstractActor acting = combat.AllActors?.FirstOrDefault(a => a != null && !a.IsDead && a.HasBegunActivation && !a.HasActivatedThisRound)

@@ -11,7 +11,7 @@ title: Seamless Coop
 ## Install
 
 1. BATTLETECH UCU 2.4.8-5B with **Mod support** ticked (ModTek). On the launcher's **Mod pack** step choose **No mod pack: play UCU as it is**; nothing there needs setting for this mod.
-2. Delete the old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (and any old CampaignCoop, CareerCoop, SkirmishCoop or BattleLog folder), then unzip `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` (the one in `dist/`) into the game's `Mods` folder: it holds the folder `Mods.BattletechUCU.SeamlessCoop`, whose `version.txt` names the build and the UCU release.
+2. Delete the old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (and any old CampaignCoop, CareerCoop or SkirmishCoop folder), then unzip `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` (the one in `dist/`) into the game's `Mods` folder: it holds the folder `Mods.BattletechUCU.SeamlessCoop`, whose `version.txt` names the build and the UCU release.
 3. **Every player has the same Mods folder**: the same mods at the same version, and the same mods that add Mechs, gear or hardpoints (such as the CAB model packs). Otherwise UCU refuses the join with "WRONG GAME VERSION OR CONTENT".
 
 ## Play

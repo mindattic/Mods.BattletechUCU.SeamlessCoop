@@ -19,7 +19,7 @@ BATTLETECH-UCU\Mods\Mods.BattletechUCU.SeamlessCoop\mod.json
 
 Also remove any older `Mods\Mods.BattletechUCU.SeamlessCoop.<release>` or `Mods\SeamlessCoop` folder, or the game loads the mod twice.
 
-Remove the CampaignCoop, CareerCoop, SkirmishCoop and BattleLog folders if you had them (`Mods.BattletechUCU.CampaignCoop` and so on; building with `build.ps1` does that for you): SeamlessCoop replaces all four, and they must not be installed with it.
+Remove the CampaignCoop, CareerCoop and SkirmishCoop folders if you had them (`Mods.BattletechUCU.CampaignCoop` and so on; building with `build.ps1` does that for you): SeamlessCoop replaces all four, and they must not be installed with it.
 
 **Or build it** (Windows, PowerShell, game closed): clone this repo and run `build.ps1` (`-GameDir "<your BATTLETECH-UCU folder>"` for another path). It clones BattletechUCU Shared beside this folder if it isn't there, builds against your UCU, writes `dist\`, and installs into `Mods\Mods.BattletechUCU.SeamlessCoop` (`tools\deploy.ps1`: the old folders removed, the zip unzipped). `test.ps1` also runs the tests.
 

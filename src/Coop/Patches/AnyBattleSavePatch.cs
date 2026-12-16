@@ -228,13 +228,24 @@ namespace Mods.BattletechUCU.Coop.Patches
     [HarmonyPatch(typeof(CampaignSessionHost), nameof(CampaignSessionHost.OnClientConnected))]
     internal static class Player2SeatConnectPatch
     {
+        static readonly System.Reflection.PropertyInfo PlayerInfo = AccessTools.Property(typeof(NetworkSession), "PlayerInfo");
+
+        /// <summary>UCU's own OnClientConnected checks (PlayerInfo is in BattleTech.Common, not referenced: read by name).</summary>
+        static bool UcuTakes(NetworkSession s)
+        {
+            object info = PlayerInfo?.GetValue(s, null);
+            if (info == null || s.Connection == null) return false;
+            return !(AccessTools.Property(info.GetType(), "IsHost")?.GetValue(info, null) is bool isHost && isHost);
+        }
+
         static void Prefix(NetworkSession session)
         {
             try
             {
                 CampaignSessionHost host = CampaignSessionHost.Active;
                 string id = session?.PlayerID;
-                if (id == null || id == CoopMenu.LocalId || !Player2Seat.IsOpen(host)) return;
+                // Only a connection UCU will take (its own early returns): no seat, deal or roster entry for one it refuses.
+                if (id == null || id == CoopMenu.LocalId || !UcuTakes(session) || !Player2Seat.IsOpen(host)) return;
                 CoopUnitMap map = Player2Seat.Game.NetworkGameInstance.CoopUnitMap;
                 var ids = FixedLanceSplitPatch.Clients(host).Select(c => c?.PlayerID).Where(p => !string.IsNullOrEmpty(p) && p != CoopMenu.LocalId).ToList();
                 if (!ids.Contains(id)) ids.Add(id);

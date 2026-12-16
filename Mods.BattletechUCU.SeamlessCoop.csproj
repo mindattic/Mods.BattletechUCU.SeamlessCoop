@@ -6,8 +6,8 @@
   <PropertyGroup>
     <ModName>Mods.BattletechUCU.SeamlessCoop</ModName>
     <SharedParts></SharedParts>
-    <!-- The mods SeamlessCoop replaces (BattleLog too, owner 2026-12-12), and their earlier names: removed from the game's Mods folder on deploy. -->
-    <OldModFolders>Mods.BattletechUCU.BattleLog;Mods.BattletechUCU.CampaignCoop;Mods.BattletechUCU.CareerCoop;Mods.BattletechUCU.SkirmishCoop;Mods.BattletechUCU.MechCommander.CampaignCoop;Mods.BattletechUCU.MechCommander.CareerCoop;Mods.BattletechUCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MindAttic.SeamlessCoop;Mods.Battletech-UCU.SeamlessCoop;Mod.Battletech-UCU.SeamlessCoop;SeamlessCoop</OldModFolders>
+    <!-- The mods SeamlessCoop replaces, and their earlier names: removed from the game's Mods folder on deploy. A separate BattleLog mod is left alone (SeamlessCoop has no log since MOD7-T67). -->
+    <OldModFolders>Mods.BattletechUCU.CampaignCoop;Mods.BattletechUCU.CareerCoop;Mods.BattletechUCU.SkirmishCoop;Mods.BattletechUCU.MechCommander.CampaignCoop;Mods.BattletechUCU.MechCommander.CareerCoop;Mods.BattletechUCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MindAttic.SeamlessCoop;Mods.Battletech-UCU.SeamlessCoop;Mod.Battletech-UCU.SeamlessCoop;SeamlessCoop</OldModFolders>
     <SharedRepo Condition="'$(SharedRepo)' == ''">$(MSBuildProjectDirectory)\..\Mods.BattletechUCU.Shared</SharedRepo>
   </PropertyGroup>
   <Import Project="$(SharedRepo)\build\Mod.targets" />

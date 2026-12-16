@@ -41,11 +41,11 @@ namespace Mods.BattletechUCU.Coop
 
         public static string GuestWaitingLine(string host) => "Waiting for " + (string.IsNullOrEmpty(host) ? "the host" : host) + " to load a save";
 
-        public static string RejoiningLine(string name) => name + " · joining: comes in when a Mech's turn ends"; // MOD7-T57: say what it waits on
+        public static string RejoiningLine(string name) => name + " · joining: comes in when the lance's turn ends"; // MOD7-T57: say what it waits on (MOD7-T72: the whole lance)
 
-        public static string RejoiningText(string name) => name + " is joining: finish this Mech's turn and they come in.";
+        public static string RejoiningText(string name) => name + " is joining: they come in once every Mech in the lance has had its turn.";
 
-        /// <summary>The host tells every guest a player waits for the acting Mech's turn to end (MOD7-T70): "ccoop|joining|name".</summary>
+        /// <summary>The host tells every guest a player waits for the lance's turn to end (MOD7-T70, MOD7-T72): "ccoop|joining|name".</summary>
         public static string EncodeJoining(string name) => SyncPrefix + "joining|" + (name ?? "").Replace("|", "/");
 
         /// <summary>Reads EncodeJoining: the name, or null.</summary>
@@ -313,7 +313,6 @@ namespace Mods.BattletechUCU.Coop
             return handedOver != null && handedOver.TryGetValue(teamIndex, out int p) ? p : PretendPlayerOf(teamIndex);
         }
 
-
         /// <summary>
         /// The co-op help shown once at the start of a battle. role: 1 = host, 2 = guest, 0 = solo test (ImpersonatePlayer).
         /// waitingForPlayer2: the host loaded a battle save and nobody has joined yet. Everything is done with the mouse.
@@ -484,7 +483,7 @@ namespace Mods.BattletechUCU.Coop
             if (s.You) tags.Add("you");
             if (s.Pretend) tags.Add("pretend");
             if (s.Away) tags.Add("away");
-            string steam = s.Pretend ? "" : "   Steam " + (string.IsNullOrEmpty(s.SteamId) ? "unknown" : s.SteamId);
+            string steam = s.Pretend || string.IsNullOrEmpty(s.SteamId) ? "" : "   Steam " + s.SteamId; // no id yet: nothing, not "unknown"
             return label + "   " + s.Name + (tags.Count > 0 ? " (" + string.Join(", ", tags.ToArray()) + ")" : "") + steam;
         }
 
@@ -610,7 +609,6 @@ namespace Mods.BattletechUCU.Coop
             return f.Length >= 2 && f[0] == "v1" && f[1] == "eventchoose";
         }
 
-
         public enum ShipReturn { Wait, Send, Drop }
 
         /// <summary>
@@ -634,13 +632,15 @@ namespace Mods.BattletechUCU.Coop
             hosting && friendConnected && hadCampaign && !sameCampaign && uiReady && !shipMoving;
 
         /// <summary>
-        /// The host presses LOAD in the Esc menu (ship or battle). UCU asks "END THE SESSION?" and closes it before the load
-        /// screen opens, which drops the whole party. The party follows the host through loads instead: open the load
-        /// screen and keep the session (the friends load the host's save with them). Only for the host, with co-op on for
-        /// this game and FollowHostAcrossSaves.
+        /// The Steam host a Join Campaign connection goes to, from UCU's game entry address ("steam:&lt;id&gt;"); 0 for a
+        /// LAN or DIRECT ADDRESS host, so a later drop never rejoins some earlier Steam host instead.
         /// </summary>
-        public static bool HostLoadKeepsParty(string button, bool hosting, bool isGuest, bool coopOn, bool followHost) =>
-            button == "Load_Campaign" && hosting && !isGuest && coopOn && followHost;
+        public static ulong SteamHostOf(string remoteAddress)
+        {
+            const string prefix = "steam:";
+            string a = (remoteAddress ?? "").Trim();
+            return a.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && ulong.TryParse(a.Substring(prefix.Length), out ulong id) ? id : 0UL;
+        }
 
         /// <summary>
         /// Guest: UCU sent this game to the main menu with a popup (CampaignSessionClient.GoToMainMenu). Rejoin the same
@@ -763,7 +763,36 @@ namespace Mods.BattletechUCU.Coop
             return new Box(first.X - gap - model.W, first.CentreY - model.H / 2f, model.W, model.H);
         }
 
-        /// <summary>No game buttons in the corner (the main menu): the button sits in the corner itself, 3.6% of the screen's
+        /// <summary>
+        /// The corner button's place moved left past anything solid in the way (on the ship the FUNDS readout sits right
+        /// against the menu button): each overlapping box on the button's line pushes it to that box's left, the same
+        /// gutter apart. Boxes not level with it (below or above the line) are ignored.
+        /// </summary>
+        public static Box PastObstacles(Box target, float gutter, IList<Box> obstacles)
+        {
+            if (obstacles == null) return target;
+            for (int pass = 0; pass < 16; pass++)
+            {
+                bool moved = false;
+                foreach (Box o in obstacles)
+                {
+                    bool level = o.Y < target.Bottom - 1 && o.Bottom > target.Y + 1;
+                    if (level && o.X < target.Right - 1 && o.Right > target.X + 1) { target = new Box(o.X - gutter - target.W, target.Y, target.W, target.H); moved = true; }
+                }
+                if (!moved) break;
+            }
+            return target;
+        }
+
+        /// <summary>The drawn button beside a panel in the corner (the main menu's profile): the CornerFallback size, left of
+        /// the panel by a third of that, centred on it.</summary>
+        public static Box LeftOfPanel(Box panel, float screenH)
+        {
+            float side = Math.Max(24f, (float)Math.Round(screenH * 0.036f));
+            return new Box(panel.X - side / 3f - side, panel.CentreY - side / 2f, side, side);
+        }
+
+        /// <summary>No game buttons in the corner: the button sits in the corner itself, 3.6% of the screen's
         /// height square, 4 px in.</summary>
         public static Box CornerFallback(float screenW, float screenH)
         {
@@ -831,7 +860,6 @@ namespace Mods.BattletechUCU.Coop
             "Your game rejoins the host by itself" +
             (waitSeconds > 0 ? ", trying for up to " + (waitSeconds >= 120 ? waitSeconds / 60 + " minutes" : waitSeconds + " seconds") : "") +
             ". Press Continue and stay on Join Campaign; leave it to stop.";
-
 
         /// <summary>After REPAIR ALL.</summary>
         public static string RepairedText(int mechs) =>
@@ -1121,7 +1149,7 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>The guest's warning when the host runs another version of this mod (null when they match).</summary>
         public static string VersionMismatchText(string hostVersion, string myVersion) =>
             string.IsNullOrEmpty(hostVersion) || string.Equals(hostVersion, myVersion, StringComparison.Ordinal) ? null
-            : "The host has Campaign Co-op " + hostVersion + " and you have " + (string.IsNullOrEmpty(myVersion) ? "another version" : myVersion) +
+            : "The host has Seamless Coop " + hostVersion + " and you have " + (string.IsNullOrEmpty(myVersion) ? "another version" : myVersion) +
               ". Install the same version on both PCs, or battles may not stay in step.";
 
         /// <summary>One installed BattletechUCU mod: its short name ("BattleMechs", or a Mech model folder "CAB-IS-CivilWar"), version, and imported Mechs (count and a fingerprint of their files; 0 and "" for none).</summary>
@@ -1161,6 +1189,9 @@ namespace Mods.BattletechUCU.Coop
         {
             if (host == null || mine == null) return null;
             var lines = new List<string>();
+            // One entry a name: two folders of one mod (a leftover versioned copy) would otherwise throw and lose the warning.
+            host = host.Where(m => m?.Name != null).GroupBy(m => m.Name, StringComparer.Ordinal).Select(g => g.First()).ToList();
+            mine = mine.Where(m => m?.Name != null).GroupBy(m => m.Name, StringComparer.Ordinal).Select(g => g.First()).ToList();
             var have = mine.ToDictionary(m => m.Name, StringComparer.Ordinal);
             var theirs = host.ToDictionary(m => m.Name, StringComparer.Ordinal);
             foreach (ModEntry h in host.OrderBy(m => m.Name, StringComparer.Ordinal))
@@ -1253,14 +1284,13 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>What the host is told when a friend connects.</summary>
         public static string ConnectedText(string name, bool inBattle) =>
             (string.IsNullOrEmpty(name) ? "A player" : name) + " has connected." +
-            " " + Capital(GuestGetsText(inBattle)) + ". SEAMLESS COOP > PARTY (the button upper right) shows who controls which slot.";
+            " " + Capital(GuestGetsText(inBattle)) + ". Change who controls what in SEAMLESS COOP > PARTY.";
 
         static string Capital(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
 
         /// <summary>Guest: whether to keep retrying a Steam host who isn't hosting yet (they're still at their main menu).</summary>
         public static bool KeepWaitingForHost(DateTime since, DateTime now, int waitSeconds) =>
             waitSeconds > 0 && since != default(DateTime) && now >= since && (now - since).TotalSeconds < waitSeconds;
-
 
         /// <summary>
         /// Everything UCU lets the host grant a guest on the ship (BattleTech.Network.CampaignPermission): MechBay 0x1,

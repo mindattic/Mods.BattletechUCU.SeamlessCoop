@@ -2,6 +2,9 @@ using System;
 using BattleTech;
 using BattleTech.Network;
 using BattleTech.Network.Server;
+using BattleTech.UI;
+using HarmonyLib;
+using HBS;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -28,6 +31,19 @@ namespace Mods.BattletechUCU.Coop.Patches
         int _font;
 
         internal static bool IsOpen => _instance != null && _instance._open;
+
+        /// <summary>The game takes no input while the window is open, nor the ESC that closed it until it is let go (the game
+        /// acts on ESC's release): CombatInputPatches, EscapePatch.</summary>
+        internal static bool BlocksGame => IsOpen || _escHeld;
+        static bool _escHeld;
+        static int _escUpFrame = -1;
+        static float _escSince;
+
+        void LateUpdate()
+        {
+            // Let go the frame after ESC came up (the game reads it on that frame), or after 2 s at most.
+            if (_escHeld && ((_escUpFrame >= 0 && Time.frameCount > _escUpFrame) || Time.unscaledTime - _escSince > 2f)) { _escHeld = false; _escUpFrame = -1; }
+        }
 
         /// <summary>Where the button and this window are: the ship and missions, and the main menu with InviteFromMainMenu (a
         /// party can form there); never over a loading screen.</summary>
@@ -72,11 +88,12 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         void OnGUI()
         {
+            if (_escHeld && Event.current.type == EventType.KeyUp && Event.current.keyCode == KeyCode.Escape) _escUpFrame = Time.frameCount;
             if (!_open) { Catch(false); return; }
             try
             {
                 GameInstance game = UnityGameInstance.BattleTechGame;
-                if (!Allowed(game) || PlayersOverlay.ScreenKey != _openedOn) { Close(); return; }
+                if (!Allowed(game) || PlayersOverlay.ScreenKey != _openedOn || GamePopupUp()) { Close(); return; } // a game popup (an invite notice) shows, not hidden under the window
                 Catch(true);
                 CoopLook.Begin();
                 GUI.depth = -80;
@@ -134,7 +151,7 @@ namespace Mods.BattletechUCU.Coop.Patches
 
                 // The corner button stays clickable over the window (the click catcher keeps the game's UI from the mouse).
                 if (CornerButton.Area.width > 0 && CornerButton.DrawIcon(CornerButton.Area)) close = true;
-                if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { e.Use(); close = true; }
+                if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { e.Use(); close = true; _escHeld = true; _escUpFrame = -1; _escSince = Time.unscaledTime; }
                 if (e.isMouse || e.type == EventType.ScrollWheel) e.Use(); // nothing under the window takes the mouse
                 if (close) Close();
             }
@@ -144,6 +161,12 @@ namespace Mods.BattletechUCU.Coop.Patches
                 Catch(false);
                 Log.Error("SEAMLESS COOP failed and closed", ex);
             }
+        }
+
+        static bool GamePopupUp()
+        {
+            try { return LazySingletonBehavior<UIManager>.HasInstance && LazySingletonBehavior<UIManager>.Instance.GetFirstModule<GenericPopup>() != null; }
+            catch { return false; }
         }
 
         /// <summary>
@@ -174,5 +197,35 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
             catch (Exception e) { Log.Error("SEAMLESS COOP: could not keep clicks off the game", e); }
         }
+    }
+
+    /// <summary>
+    /// In battle the game reads the mouse and keys itself (CombatSelectionHandler raycasts only its own UI root; the camera
+    /// reads BTInput), so the window's click catcher alone let a click on a tab also confirm a move or pick a target, and
+    /// the wheel zoom the camera. While SEAMLESS COOP is open the battle's input step is skipped and the camera takes none.
+    /// </summary>
+    [HarmonyPatch(typeof(CombatSelectionHandler), "ProcessInput")]
+    internal static class CombatInputPatch
+    {
+        static bool Prefix() => !SeamlessCoopScreen.BlocksGame;
+    }
+
+    [HarmonyPatch(typeof(CombatSelectionHandler), nameof(CombatSelectionHandler.CombatInputBlocked), MethodType.Getter)]
+    internal static class CombatInputBlockedPatch
+    {
+        static void Postfix(ref bool __result) { if (SeamlessCoopScreen.BlocksGame) __result = true; }
+    }
+
+    [HarmonyPatch(typeof(CameraControl), nameof(CameraControl.IsInputAllowed), MethodType.Getter)]
+    internal static class CameraInputPatch
+    {
+        static void Postfix(ref bool __result) { if (SeamlessCoopScreen.BlocksGame) __result = false; }
+    }
+
+    /// <summary>The ESC that closes SEAMLESS COOP doesn't also open the game's menu or back out of a selection.</summary>
+    [HarmonyPatch(typeof(UIManager), "HandleEscapeKeypress", new Type[0])]
+    internal static class EscapePatch
+    {
+        static bool Prefix() => !SeamlessCoopScreen.BlocksGame;
     }
 }

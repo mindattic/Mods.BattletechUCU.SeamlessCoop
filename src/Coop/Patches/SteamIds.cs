@@ -27,8 +27,9 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         internal static string Of(string playerId)
         {
-            if (string.IsNullOrEmpty(playerId) || _broken) return null;
-            if (Known.TryGetValue(playerId, out string known)) return known;
+            if (string.IsNullOrEmpty(playerId)) return null;
+            if (Known.TryGetValue(playerId, out string known)) return known; // ids the host sent still show after a read failed
+            if (_broken) return null;
             try
             {
                 string found = playerId == CoopMenu.LocalId ? Mine() : FromHostSocket(playerId) ?? FromJoinedHost(playerId);
@@ -37,8 +38,8 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
             catch (Exception e)
             {
-                _broken = true; // never spam: the panel just shows "unknown"
-                Log.Error("Steam ids: could not read them; the PARTY panel shows them as unknown", e);
+                _broken = true; // never spam: the panel just shows no id
+                Log.Error("Steam ids: could not read them; the PARTY panel shows none", e);
                 return null;
             }
         }
@@ -67,6 +68,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (!(Links.GetValue(s.Socket) is IDictionary links)) return null;
                 foreach (object link in links.Values)
                 {
+                    if (link == null) continue;
                     object connection = AccessTools.Field(link.GetType(), "Connection")?.GetValue(link);
                     if (!ReferenceEquals(connection, s.Connection)) continue;
                     string name = AccessTools.Field(link.GetType(), "RemoteName")?.GetValue(link) as string;

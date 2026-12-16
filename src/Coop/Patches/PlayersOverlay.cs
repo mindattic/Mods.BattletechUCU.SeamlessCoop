@@ -46,7 +46,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 var go = new GameObject("BattletechUCU.Coop.PlayersOverlay");
                 DontDestroyOnLoad(go);
                 _instance = go.AddComponent<PlayersOverlay>();
-                Log.Info("PLAYERS ready (in battle the host drags a lance slot onto a player)");
+                Log.Info("PARTY ready (in battle the host drags a lance slot onto a player)");
             }
             catch (Exception e)
             {
@@ -71,13 +71,21 @@ namespace Mods.BattletechUCU.Coop.Patches
         }
 
         List<PlayerBlock> _blocks = new List<PlayerBlock>();
+        bool _inGroup;
         /// <summary>Lines under the players: friends waiting for a save (the waiting room), who is rejoining, the hint.</summary>
         List<string> _notes = new List<string>();
         float _refreshAt;
 
         void Update()
         {
-            if (_failed || Time.unscaledTime < _refreshAt) return;
+            if (_failed)
+            {
+                // The window still closes on a new screen (SeamlessCoopScreen compares this key).
+                GameInstance g = UnityGameInstance.BattleTechGame;
+                ScreenKey = CoopRules.OverlayScreenKey(g?.Combat != null, g?.Simulation != null, false);
+                return;
+            }
+            if (Time.unscaledTime < _refreshAt) return;
             _refreshAt = Time.unscaledTime + 0.5f;
             try { Refresh(); }
             catch (Exception e) { _failed = true; Log.Error("the contacts list failed and is off for this session", e); }
@@ -190,10 +198,11 @@ namespace Mods.BattletechUCU.Coop.Patches
         /// <summary>Draws PLAYERS into area (called by SeamlessCoopScreen when its PLAYERS page is showing).</summary>
         internal static void Draw(Rect area, int font)
         {
-            if (_instance == null) return;
+            if (_instance == null || _failed) return;
             try { _instance.DrawTab(area, font); }
             catch (Exception e)
             {
+                if (_instance._inGroup) { GUI.EndGroup(); _instance._inGroup = false; } // never leave the window's drawing offset
                 _failed = true;
                 Log.Error("the PLAYERS tab failed and is off for this session", e);
             }
@@ -239,6 +248,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             float y = list.y + padY - _scroll, totalTop = y;
             string kick = null;
             GUI.BeginGroup(list);
+            _inGroup = true;
             foreach (PlayerBlock b in _blocks)
             {
                 float blockTop = y;
@@ -252,7 +262,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 {
                     var r = new Rect(padX + badgeW, y - list.y, list.width - 2 * padX - badgeW, rowH);
                     spots.Add((b.Seat, m.Slot, y));
-                    bool held = ReferenceEquals(_dragging, m) && _dragMoved;
+                    bool held = _dragging != null && _dragging.Slot == m.Slot && _dragMoved; // the rows are rebuilt twice a second
                     GUI.Label(r, "<color=#" + CoopRules.ColourHex[b.Colour] + ">▸</color> " + (held ? "<color=#9DA6AE>" + m.Label + "</color>" : m.Label), _style);
                     if (host && e.type == EventType.MouseDown && e.button == 0 && r.Contains(e.mousePosition))
                     {
@@ -281,6 +291,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 y += rowH;
             }
             GUI.EndGroup();
+            _inGroup = false;
             _scroll = Mathf.Clamp(_scroll, 0, Mathf.Max(0, (y - totalTop) - list.height + padY));
 
             // Dragging: the slot follows the mouse; dropped on another player, it is theirs.

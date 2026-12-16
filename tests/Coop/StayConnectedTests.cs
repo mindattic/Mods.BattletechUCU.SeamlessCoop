@@ -1,18 +1,16 @@
 using Mods.BattletechUCU.Coop;
 using NUnit.Framework;
 
-/// <summary>Staying in the party: the host's LOAD keeps the session, and a dropped guest rejoins by itself.</summary>
+/// <summary>Staying in the party: a dropped guest rejoins by itself, and anyone may save.</summary>
 public class StayConnectedTests
 {
-    [TestCase("Load_Campaign", true, false, true, true, true)]   // the host loads: the party stays
-    [TestCase("Load_Campaign", false, false, true, true, false)] // not hosting: UCU's own load
-    [TestCase("Load_Campaign", true, true, true, true, false)]   // a guest's load leaves the host (GuestLoadPatch)
-    [TestCase("Load_Campaign", true, false, false, true, false)] // co-op paused for this mode
-    [TestCase("Load_Campaign", true, false, true, false, false)] // FollowHostAcrossSaves off
-    [TestCase("Quit", true, false, true, true, false)]           // quitting still ends the session
-    [TestCase(null, true, false, true, true, false)]
-    public void HostLoadKeepsTheParty(string button, bool hosting, bool guest, bool coopOn, bool follow, bool expected) =>
-        Assert.That(CoopRules.HostLoadKeepsParty(button, hosting, guest, coopOn, follow), Is.EqualTo(expected));
+    [TestCase("steam:76561198000000001", 76561198000000001UL)] // a Steam host: a drop rejoins them
+    [TestCase("STEAM:42", 42UL)]
+    [TestCase("192.168.1.20:16052", 0UL)]                      // a LAN or DIRECT ADDRESS host: no Steam host to rejoin
+    [TestCase("steam:", 0UL)]
+    [TestCase(null, 0UL)]
+    public void JoiningRemembersOnlyASteamHost(string address, ulong expected) =>
+        Assert.That(CoopRules.SteamHostOf(address), Is.EqualTo(expected));
 
     [TestCase("CONNECTION LOST", 7UL, true, false, true)]       // the link failed or the host's game closed
     [TestCase("REJOIN FAILED", 7UL, true, false, true)]

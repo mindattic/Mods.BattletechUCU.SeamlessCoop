@@ -23,6 +23,7 @@ namespace Mods.BattletechUCU.Coop.Patches
     {
         static CornerButton _instance;
         static bool _failed;
+        static readonly System.Reflection.FieldInfo StateChange = HarmonyLib.AccessTools.Field(typeof(HBSButtonBase), "onStateChange");
         static Texture2D _iconTexture;
         static Sprite _iconSprite;
 
@@ -34,6 +35,9 @@ namespace Mods.BattletechUCU.Coop.Patches
         Image _ourIcon;
         float _nextScan;
         bool _shownOpen;
+        bool _copyFailed;          // copying failed once: the drawn button for the rest of the session
+        Rect _drawnArea;           // where the drawn button goes when there is no copy
+        readonly List<CoopRules.Box> _obstacles = new List<CoopRules.Box>(); // solid panels on the row's line (ship: FUNDS)
 
         /// <summary>Where the button is on screen (GUI pixels), for SeamlessCoopScreen to keep it clickable while open.</summary>
         internal static Rect Area { get; private set; }
@@ -77,12 +81,12 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 bool allowed = SeamlessCoopScreen.Allowed(UnityGameInstance.BattleTechGame);
                 if (!allowed) { Hide(); return; }
-                if (!Valid(_model) || !Valid(_first) || Time.unscaledTime >= _nextScan)
+                if (Time.unscaledTime >= _nextScan || (_copy != null && (!Valid(_model) || !Valid(_first))))
                 {
                     _nextScan = Time.unscaledTime + 1f;
                     Scan();
                 }
-                if (_copy == null) { Area = Fallback(); return; }
+                if (_copy == null) { Area = _drawnArea.width > 0 ? _drawnArea : Fallback(); return; }
                 if (!_copy.activeSelf) _copy.SetActive(true);
                 Place();
                 if (_followColour != null && _ourIcon != null) _ourIcon.color = _followColour.color;
@@ -93,7 +97,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 Log.Error("the corner button could not copy the game's: drawing its own instead", e);
                 Drop();
-                _nextScan = float.MaxValue; // stay on the drawn one for this session
+                _copyFailed = true; // stay on the drawn one for this session (no copy, no error, every frame)
             }
         }
 
@@ -119,15 +123,45 @@ namespace Mods.BattletechUCU.Coop.Patches
                 boxes.Add(new CoopRules.Box(r.x, r.y, r.width, r.height));
             }
             List<CoopRules.Box> row = CoopRules.CornerRow(boxes, Screen.width, Screen.height);
-            if (row.Count == 0) { Drop(); return; }
+            // Copied only on the ship and in battle, where the corner holds the game's two small buttons. At the main menu
+            // it holds the profile panel: the button is drawn left of that instead (a copy would be a second profile shield).
+            GameInstance game = UnityGameInstance.BattleTechGame;
+            bool gameCorner = game != null && (game.Combat != null || game.Simulation != null);
+            if (row.Count == 0 || !gameCorner || _copyFailed)
+            {
+                Drop();
+                CoopRules.Box d = row.Count == 0 ? CoopRules.CornerFallback(Screen.width, Screen.height) : CoopRules.LeftOfPanel(row[0], Screen.height);
+                _drawnArea = new Rect(d.X, d.Y, d.W, d.H);
+                return;
+            }
             RectTransform first = buttons[boxes.IndexOf(row[0])], model = first;
             float least = float.MaxValue;
             foreach (CoopRules.Box b in row)
                 if (b.W * b.H < least) { least = b.W * b.H; model = buttons[boxes.IndexOf(b)]; }
-            _first = first;
-            if (model == _model && _copy != null) return;
-            Drop();
-            Copy(model);
+            if (model != _model || _copy == null) { Drop(); Copy(model); }
+            _first = first; // after Drop, which clears it
+            FindObstacles(row);
+        }
+
+        /// <summary>The game's solid panels level with the row, left of it (raycast targets: what a click would hit), so the
+        /// copy never sits under one. Not the row's buttons, not our copy, nothing a quarter of the screen wide.</summary>
+        void FindObstacles(List<CoopRules.Box> row)
+        {
+            _obstacles.Clear();
+            float top = float.MaxValue, bottom = float.MinValue;
+            foreach (CoopRules.Box b in row) { top = Mathf.Min(top, b.Y); bottom = Mathf.Max(bottom, b.Bottom); }
+            Canvas canvas = _first.GetComponentInParent<Canvas>();
+            canvas = canvas != null ? canvas.rootCanvas : null;
+            if (canvas == null) return;
+            foreach (Graphic g in canvas.GetComponentsInChildren<Graphic>(false))
+            {
+                if (g == null || !g.raycastTarget || !g.isActiveAndEnabled || g.color.a <= 0.01f) continue;
+                Transform t = g.transform;
+                if ((_copy != null && t.IsChildOf(_copy.transform)) || t.IsChildOf(_first) || t.IsChildOf(_model)) continue;
+                Rect r = ScreenRect(g.rectTransform);
+                if (r.width > Screen.width * 0.25f || r.height > Screen.height * 0.15f || r.yMax <= top || r.y >= bottom || r.x >= row[0].X) continue;
+                _obstacles.Add(new CoopRules.Box(r.x, r.y, r.width, r.height));
+            }
         }
 
         /// <summary>Copies the game's button beside it: our icon in place of the game's, the game's click and tooltip off.</summary>
@@ -138,11 +172,21 @@ namespace Mods.BattletechUCU.Coop.Patches
             _copy.name = "Mods.BattletechUCU.SeamlessCoop.Button";
             foreach (Component c in _copy.GetComponentsInChildren<Component>(true))
                 if (c != null && c.GetType().Name.IndexOf("Tooltip", StringComparison.Ordinal) >= 0) Destroy(c);
-            (_copy.GetComponent<LayoutElement>() ?? _copy.AddComponent<LayoutElement>()).ignoreLayout = true;
+            LayoutElement layout = _copy.GetComponent<LayoutElement>();
+            if (layout == null) layout = _copy.AddComponent<LayoutElement>();
+            layout.ignoreLayout = true;
             foreach (HBSButtonBase b in _copy.GetComponentsInChildren<HBSButtonBase>(true))
             {
                 b.OnClicked = new UnityEvent();
-                if (b is HBSButton hb) hb.OnDoubleClicked = new UnityEvent();
+                b.OnDoubleClicked = new UnityEvent();
+                // Its saved hover/press listeners that reach outside the copy (the game's real panel) are switched off.
+                if (StateChange?.GetValue(b) is UnityEventBase changed)
+                    for (int i = 0; i < changed.GetPersistentEventCount(); i++)
+                    {
+                        UnityEngine.Object target = changed.GetPersistentTarget(i);
+                        Transform at = (target as Component)?.transform ?? (target as GameObject)?.transform;
+                        if (target != null && (at == null || !at.IsChildOf(_copy.transform))) changed.SetPersistentListenerState(i, UnityEventCallState.Off);
+                    }
             }
             _copyButton = _copy.GetComponent<HBSButtonBase>();
             if (_copyButton == null) throw new InvalidOperationException("the copied button has no HBSButtonBase");
@@ -191,7 +235,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 _ourIcon.color = icon.color;
             }
             _copy.SetActive(true);
-            Log.Info("corner button: a copy of the game's " + model.name + ", left of " + (_first != null ? _first.name : "it"));
+            Log.Info("corner button: a copy of the game's " + model.name);
         }
 
         /// <summary>Puts the copy left of the row's first button, in screen pixels, through the canvas's own camera.</summary>
@@ -202,6 +246,8 @@ namespace Mods.BattletechUCU.Coop.Patches
             row.Add(new CoopRules.Box(fr.x, fr.y, fr.width, fr.height));
             if (_model != _first) row.Add(new CoopRules.Box(mr.x, mr.y, mr.width, mr.height));
             CoopRules.Box target = CoopRules.LeftOfRow(row);
+            float gutter = fr.x - target.Right; // the row's own gutter, kept past FUNDS and the like
+            target = CoopRules.PastObstacles(target, gutter, _obstacles);
             var copyRt = (RectTransform)_copy.transform;
             Rect now = ScreenRect(copyRt);
             float dx = target.X - now.x, dy = target.Y - now.y;
@@ -233,7 +279,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 GameInstance game = UnityGameInstance.BattleTechGame;
-                if (game?.Combat != null && Event.current.type == EventType.Repaint) { CoopLook.Begin(); PortraitNames.Draw(); }
+                if (game?.Combat != null && Event.current.type == EventType.Repaint) { CoopLook.Begin(); PortraitNames.Draw(); WaitingRoom.DrawBanner(); }
                 if (_copy != null || SeamlessCoopScreen.IsOpen || Area.width <= 0) return; // the open window draws it itself
                 GUI.depth = -50;
                 if (DrawIcon(Area)) SeamlessCoopScreen.Toggle();

@@ -60,13 +60,14 @@ namespace Mods.BattletechUCU.Coop.Patches
         {
             try
             {
+                ForgetOnNewRole();
                 CampaignSessionHost host = CampaignSessionHost.Active;
                 if (host == null || !CoopCore.Settings.SplitByPlayers) { _countKey = null; return; }
                 var here = new List<int> { 1 };
                 // The seats the party has, kept through drops (played 2026-12-12: P2 dropped mid-battle, the lance was dealt
                 // to P1, and on rejoin dealt again, losing the host's own arrangement). A drop or a rejoin deals nothing;
                 // a new player taking a seat (or a seat move) deals again. An away player's Mechs wait for them.
-                foreach (int n in Book.All().Values) if (n >= 2) here.Add(n);
+                foreach (var kv in Book.All()) if (kv.Value >= 2 && kv.Key != CoopMenu.LocalId) here.Add(kv.Value);
                 string key = string.Join(",", here.Distinct().OrderBy(n => n).Select(n => n.ToString()).ToArray());
                 if (key == _countKey) return;
                 bool first = _countKey == null;
@@ -78,6 +79,28 @@ namespace Mods.BattletechUCU.Coop.Patches
             catch (Exception e) { Log.Error("could not deal the lance by the players here", e); }
         }
 
+        static int _lastRole; // 1 host, 2 guest: the last session role this game had
+
+        /// <summary>
+        /// A game that was a guest and now hosts (or the other way) starts with no seats and the default plan: the old
+        /// host's seat book (with this game's own id in seat 2) dealt a phantom P2 and pushed the first friend to P3.
+        /// Seats still survive drops and the party following the host through loads and the main menu (same role).
+        /// </summary>
+        static void ForgetOnNewRole()
+        {
+            int role = CampaignSessionHost.Active != null ? 1 : CampaignPermissions.IsClient ? 2 : 0;
+            if (role == 0 || role == _lastRole) return;
+            if (_lastRole != 0)
+            {
+                Book.Clear();
+                _countKey = null;
+                _lastSent = null;
+                LanceSplit.UseDefaults(CoopCore.Settings.NewPlayersSpectate);
+                Log.Info("seats forgotten: this game is now " + (role == 1 ? "the host" : "a guest"));
+            }
+            _lastRole = role;
+        }
+
         /// <summary>Host: the player ids connected now (the host not included).</summary>
         internal static List<string> ConnectedIds()
         {
@@ -86,6 +109,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 : FixedLanceSplitPatch.Clients(host).Select(c => c?.PlayerID).Where(id => !string.IsNullOrEmpty(id) && id != CoopMenu.LocalId).Distinct().ToList();
         }
 
+        static bool _handOffLogged;
         static readonly System.Reflection.MethodInfo HandOffInProgressMethod =
             HarmonyLib.AccessTools.Method(typeof(CampaignSessionHost), "HandOffInProgress");
 
@@ -104,9 +128,13 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 string id = c?.PlayerID;
                 if (string.IsNullOrEmpty(id) || id == CoopMenu.LocalId || ids.Contains(id)) continue;
-                bool arriving = false;
+                bool arriving;
                 try { arriving = HandOffInProgressMethod != null && (bool)HandOffInProgressMethod.Invoke(host, new object[] { c }); }
-                catch { }
+                catch (Exception e)
+                {
+                    arriving = true; // unknown: never hand a Mech to a player who may still be loading (the deadlock above)
+                    if (!_handOffLogged) { _handOffLogged = true; Log.Error("could not ask UCU whether a player is still arriving", e); }
+                }
                 if (!arriving) ids.Add(id);
             }
             return ids;
@@ -135,8 +163,8 @@ namespace Mods.BattletechUCU.Coop.Patches
         internal static int NumberOf(string id)
         {
             if (string.IsNullOrEmpty(id)) return 0;
-            bool hosting = CampaignSessionHost.Active != null;
-            if (hosting ? id == CoopMenu.LocalId : id == CoopMenu.KnownHostId) return 1;
+            bool p1IsMe = CampaignSessionHost.Active != null || !CampaignPermissions.IsClient; // as IdOf: at the main menu too
+            if (p1IsMe ? id == CoopMenu.LocalId : id == CoopMenu.KnownHostId) return 1;
             return Book.SeatOf(id);
         }
 

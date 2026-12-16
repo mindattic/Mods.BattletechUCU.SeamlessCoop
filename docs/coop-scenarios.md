@@ -26,6 +26,7 @@ the players apart; the mod adds nothing where UCU already does it.
 | B2 | Guest's game killed mid-battle, rejoins | UCU, mod (`BattleSeats`) | played 2026-12-16 (MOD7-T83) |
 | B3 | Host's game killed, guest rejoins by itself | mod (`AutoRejoinPatch`, `GuestWait.RejoinAddress`) | played 2026-12-16 (MOD7-T77) |
 | B4 | Host kicks a guest on the ship | UCU, mod (`AutoHost` never hosts the host's copy) | played 2026-12-16 (MOD7-T83) |
+| B5 | Host's game killed mid-battle during the guest's turn | UCU, mod (`AutoRejoinPatch`, `Seats.TickCountPlan`) | played 2026-12-16 (MOD7-T86): the guest got CONNECTION LOST 34 s later ("Your game rejoins the host by itself, trying for up to 5 minutes") and retried every 8 s; it stopped after the 5 minutes (the host's restart took longer that time); joining from the list once the host had loaded the battle save again gave the guest back M3-M4 (Shadow Hawk, Spider) |
 
 ## Change of scene
 
@@ -33,6 +34,8 @@ the players apart; the mod adds nothing where UCU already does it.
 |---|---|---|---|
 | C1 | Host leaves a co-op battle by Esc > LOAD | mod (`FollowHostPatch`) | played 2026-12-13 (MOD7-T63) |
 | C2 | Mission won, everyone back on the ship | UCU | played 2026-12-16 (AUTO-T76) |
+| C3 | Host loads another ship save from the ship's LOAD GAME, a guest connected | mod (`AutoHost.KeepTeamOnLoad`) | played 2026-12-16 (MOD7-T86): the guest stayed connected and had the loaded campaign (day 30 to 23) 0.7 s after the host's load |
+| C4 | Host's MAIN MENU: UCU asks END THE SESSION? and the host ends it | UCU | played 2026-12-16 (MOD7-T86): the guest gets CAMPAIGN CLOSED ("The host closed the campaign.") and goes to the main menu; when the host loads a save and hosts again, the guest does **not** come back by itself (a drop does) |
 
 ## Together on the ship
 
@@ -54,5 +57,3 @@ the players apart; the mod adds nothing where UCU already does it.
 | E2 | A guest clicks an answer | mod (`ConversationPicks`) | played 2026-12-16 (MOD7-T87): a square in their colour by that answer on both screens; gone when the host answers and the question changes |
 | E3 | One player presses ESC in a story video | mod (`VideoSkip`) | played 2026-12-16 (MOD7-T88): the video plays on for both, "SKIP (ESC): P2 READY · WAITING FOR P1" under it |
 | E4 | Everyone presses ESC | mod (`VideoSkip`) | played 2026-12-16 (MOD7-T88): both copies stopped within 25 ms |
-| C3 | Host loads another ship save from the ship's LOAD GAME, a guest connected | mod (`AutoHost.KeepTeamOnLoad`) | played 2026-12-16 (MOD7-T86): the guest stayed connected and had the loaded campaign (day 30 to 23) 0.7 s after the host's load |
-| C4 | Host's MAIN MENU: UCU asks END THE SESSION? and the host ends it | UCU | played 2026-12-16 (MOD7-T86): the guest gets CAMPAIGN CLOSED ("The host closed the campaign.") and goes to the main menu; when the host loads a save and hosts again, the guest does **not** come back by itself (a drop does) |

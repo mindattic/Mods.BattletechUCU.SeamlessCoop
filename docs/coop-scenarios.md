@@ -54,3 +54,5 @@ the players apart; the mod adds nothing where UCU already does it.
 | E2 | A guest clicks an answer | mod (`ConversationPicks`) | played 2026-12-16 (MOD7-T87): a square in their colour by that answer on both screens; gone when the host answers and the question changes |
 | E3 | One player presses ESC in a story video | mod (`VideoSkip`) | played 2026-12-16 (MOD7-T88): the video plays on for both, "SKIP (ESC): P2 READY · WAITING FOR P1" under it |
 | E4 | Everyone presses ESC | mod (`VideoSkip`) | played 2026-12-16 (MOD7-T88): both copies stopped within 25 ms |
+| C3 | Host loads another ship save from the ship's LOAD GAME, a guest connected | mod (`AutoHost.KeepTeamOnLoad`) | played 2026-12-16 (MOD7-T86): the guest stayed connected and had the loaded campaign (day 30 to 23) 0.7 s after the host's load |
+| C4 | Host's MAIN MENU: UCU asks END THE SESSION? and the host ends it | UCU | played 2026-12-16 (MOD7-T86): the guest gets CAMPAIGN CLOSED ("The host closed the campaign.") and goes to the main menu; when the host loads a save and hosts again, the guest does **not** come back by itself (a drop does) |

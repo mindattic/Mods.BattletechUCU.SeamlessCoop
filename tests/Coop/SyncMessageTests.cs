@@ -20,6 +20,25 @@ public class SyncMessageTests
     [Test] public void NoColoursIsAnEmptyMap() => Assert.That(CoopRules.DecodeColours(CoopRules.EncodeColours(new Dictionary<string, int>())), Is.Empty);
     [Test] public void UnsafeIdsAreNotSent() => Assert.That(CoopRules.EncodeColours(new Dictionary<string, int> { ["a:b"] = 1, ["c,d"] = 1, ["ok"] = 1 }), Does.EndWith("|ok:1"));
     [Test] public void BadEntriesAreSkipped() => Assert.That(CoopRules.DecodeColours("ccoop|colours|v1|a:1,b:x,c:99,:2,d:-1"), Is.EquivalentTo(new Dictionary<string, int> { ["a"] = 1 }));
+    [Test]
+    public void TwentyColoursAndTheFirstTenKeepTheirPlaces()
+    {
+        Assert.That(CoopRules.ColourHex, Has.Length.EqualTo(20));
+        Assert.That(CoopRules.ColourNames, Has.Length.EqualTo(CoopRules.ColourHex.Length));
+        Assert.That(CoopRules.ColourHex.Take(4), Is.EqualTo(new[] { "409FFF", "FF9F40", "9F40FF", "40FF40" }), "P1 blue, P2 orange, P3 purple, P4 green");
+        Assert.That(CoopRules.ColourHex.Distinct().Count(), Is.EqualTo(20));
+        Assert.That(CoopRules.DecodeColours("ccoop|colours|v1|a:19"), Is.EquivalentTo(new Dictionary<string, int> { ["a"] = 19 }));
+    }
+    [Test]
+    public void AColourPickTravelsToTheHost()
+    {
+        Assert.That(CoopRules.DecodeColourPick(CoopRules.EncodeColourPick("p2", 13), out string id, out int c), Is.True);
+        Assert.That((id, c), Is.EqualTo(("p2", 13)));
+        Assert.That(CoopRules.EncodeColourPick("p2", 20), Is.Null);
+        Assert.That(CoopRules.EncodeColourPick("a|b", 1), Is.Null);
+        Assert.That(CoopRules.DecodeColourPick("ccoop|colour|p2|-1", out _, out _), Is.False);
+        Assert.That(CoopRules.DecodeColourPick("ccoop|colours|v1|a:1", out _, out _), Is.False);
+    }
     [Test] public void OtherMessagesAreNotColours() => Assert.That(CoopRules.DecodeColours("cmp8|setup|..."), Is.Null);
     [Test] public void NullIsNotColours() => Assert.That(CoopRules.DecodeColours(null), Is.Null);
 

@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using BattleTech;
 using BattleTech.Network;
 using BattleTech.Network.Client;
@@ -25,7 +26,8 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// MOD7-T73: the game's portrait font, black outline, PortraitNames). Only changes are sent,
     /// refreshed every 20 s while one stands; a label not refreshed for 60 s, or whose Mech changed hands or died, goes.
     /// Guests send theirs to the host (UCU's campaign request channel, "ccoop|intent|"), the host to everyone.
-    /// The local player's own movement circles take their seat colour (TintReticles).
+    /// The local player's own movement circles take their seat colour (TintReticles). While a player picks a spot to move
+    /// to, the others see one copy of the game's movement dot there, in that player's colour, pulsing (MOD7-T78, "ccoop|aim|").
     /// </summary>
     internal static class PlayerIntents
     {
@@ -33,6 +35,7 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         static readonly Dictionary<string, Intent> ByActor = new Dictionary<string, Intent>(); // main thread only
         static readonly ConcurrentQueue<string[]> Inbox = new ConcurrentQueue<string[]>();
+        static readonly ConcurrentQueue<KeyValuePair<string, int>> ColourInbox = new ConcurrentQueue<KeyValuePair<string, int>>();
         static readonly PropertyInfo ClientNetwork = AccessTools.Property(typeof(CampaignSessionClient), "Network");
 
         internal static CombatSelectionHandler Selection; // set by IntentSelectionPatch
@@ -43,6 +46,16 @@ namespace Mods.BattletechUCU.Coop.Patches
         /// <summary>Any thread: an intent message from the network (the host's relay on a guest, a guest's on the host).</summary>
         internal static bool Receive(string payload)
         {
+            if (CoopRules.DecodeColourPick(payload, out string picker, out int colour))
+            {
+                ColourInbox.Enqueue(new KeyValuePair<string, int>(picker, colour));
+                return true;
+            }
+            if (CoopRules.DecodeAim(payload, out string player, out string actor, out float[] spot))
+            {
+                AimInbox.Enqueue(new Aim { Owner = player, Actor = actor, Spot = spot });
+                return true;
+            }
             string[] f = CoopRules.DecodeIntent(payload);
             if (f == null) return false;
             Inbox.Enqueue(f);
@@ -52,12 +65,19 @@ namespace Mods.BattletechUCU.Coop.Patches
         /// <summary>Every frame (main thread).</summary>
         internal static void Tick(GameInstance game)
         {
+            // A guest's colour pick (OPTIONS > YOUR COLOUR), on the ship or in battle: the host keeps it and tells everyone.
+            while (ColourInbox.TryDequeue(out KeyValuePair<string, int> pick))
+                if (CampaignSessionHost.Active != null && Seats.NumberOf(pick.Key) > 0 && !CoopMenu.SetSeatColour(Seats.NumberOf(pick.Key), pick.Value, CoopMenu.NameOf(pick.Key)))
+                    Log.Info(CoopMenu.NameOf(pick.Key) + " asked for a colour another player has");
             CombatGameState combat = game?.Combat;
             NetworkGameInstance net = combat?.NetworkGameInstance;
             if (combat == null || net == null || !net.IsCoopCombat)
             {
                 if (ByActor.Count > 0 || _sentActor != null) { ByActor.Clear(); _sentActor = _sentText = null; }
                 while (Inbox.TryDequeue(out _)) { }
+                while (AimInbox.TryDequeue(out _)) { }
+                ClearMarks();
+                _aimActor = null;
                 Selection = null;
                 return;
             }
@@ -67,7 +87,14 @@ namespace Mods.BattletechUCU.Coop.Patches
                 Apply(f[0], f[1], f[2]);
                 if (hosting) Relay(f[0], f[1], f[2]);
             }
+            while (AimInbox.TryDequeue(out Aim a))
+            {
+                ShowMark(combat, a);
+                if (hosting) Forward(CoopRules.EncodeAim(a.Owner, a.Actor, a.Spot));
+            }
             SendMine(combat, hosting);
+            SendMyAim(combat, hosting);
+            KeepMarks(combat);
             TintReticles(combat);
         }
 
@@ -77,10 +104,12 @@ namespace Mods.BattletechUCU.Coop.Patches
             else ByActor[actor] = new Intent { Owner = owner, Text = text, Seen = Time.unscaledTime };
         }
 
-        static void Relay(string owner, string actor, string text)
+        static void Relay(string owner, string actor, string text) => Forward(CoopRules.EncodeIntent(owner, actor, text));
+
+        /// <summary>Host: a co-op message to every guest.</summary>
+        static void Forward(string payload)
         {
             CampaignSessionHost host = CampaignSessionHost.Active;
-            string payload = CoopRules.EncodeIntent(owner, actor, text);
             if (host == null || payload == null) return;
             foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host)) CoopSync.Send(s, payload);
         }
@@ -114,10 +143,15 @@ namespace Mods.BattletechUCU.Coop.Patches
             catch { return null; } // the fixed text stands
         }
 
-        static void Send(string me, string actor, string text, bool hosting)
+        static void Send(string me, string actor, string text, bool hosting) => SendPayload(CoopRules.EncodeIntent(me, actor, text), hosting);
+
+        /// <summary>A guest's message to the host, or the host's to every guest.</summary>
+        internal static void SendToEveryone(string payload) => SendPayload(payload, CampaignSessionHost.Active != null);
+
+        /// <summary>This player's message to everyone: the host sends it to every guest; a guest to the host, who relays it.</summary>
+        static void SendPayload(string payload, bool hosting)
         {
-            if (hosting) { Relay(me, actor, text); return; }
-            string payload = CoopRules.EncodeIntent(me, actor, text);
+            if (hosting) { Forward(payload); return; }
             CampaignSessionClient client = CampaignSessionClient.Current;
             if (payload == null || client == null) return;
             ConnectionController link = (ClientNetwork?.GetValue(client, null) as NetworkGameInstance)?.ConnectionController;
@@ -140,6 +174,153 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (i.Owner == me) return null; // the others' plans only
             owner = i.Owner;
             return i.Text;
+        }
+
+        // ---- where each other player is about to move (MOD7-T78; owner, 2026-12-15: "instead of shapes just draw a 'move'
+        // icon like all the dots, but just one for each player and show it in their color so you see it movign around but you
+        // dont see all the lines or other dots"; "same with sprint and jump"; "have it 'pulse' a little to draw attention"):
+        // one copy of the game's own movement dot at their chosen spot, in their colour, gently pulsing
+
+        sealed class Aim { public string Owner, Actor; public float[] Spot; }
+        sealed class Mark { public Vector3 At; public string Owner; public int Colour = -1; public float Seen; public bool Shown; }
+
+        static readonly ConcurrentQueue<Aim> AimInbox = new ConcurrentQueue<Aim>();
+        static readonly Dictionary<string, Mark> Marks = new Dictionary<string, Mark>(); // actor guid -> mark
+        static readonly Dictionary<int, KeyValuePair<Mesh, Material>> DotLooks = new Dictionary<int, KeyValuePair<Mesh, Material>>(); // colour -> the dot in it
+        static string _aimActor;
+        static Vector3 _aimPos;
+        static float _aimFacing, _aimAt;
+        static bool _marksFailed;
+        static GameObject _dotSource;
+        const float DotScale = 1.6f, Pulse = 0.25f, PulseSeconds = 1.1f;
+
+        /// <summary>While this player picks a spot (move, sprint, jump, reverse) for a Mech they control: where the game's
+        /// end reticle stands, sent on change; cleared when they stop picking.</summary>
+        static void SendMyAim(CombatGameState combat, bool hosting)
+        {
+            string me = combat.NetworkGameInstance.CoopUnitMap?.LocalPlayerId;
+            if (string.IsNullOrEmpty(me)) return;
+            SelectionState state = Selection?.ActiveState;
+            AbstractActor actor = state?.SelectedActor;
+            GameObject end = CombatMovementReticle.Instance?.EndReticle;
+            bool picking = actor != null && end != null && end.activeInHierarchy && CoopRules.PicksASpot(state.GetType().Name)
+                && MechOwnership.OwnerIdOf(combat, actor) == me;
+            if (!picking)
+            {
+                if (_aimActor != null) { SendPayload(CoopRules.EncodeAim(me, _aimActor, null), hosting); _aimActor = null; }
+                return;
+            }
+            Vector3 pos = end.transform.position;
+            float facing = end.transform.eulerAngles.y;
+            if (_aimActor != null && _aimActor != actor.GUID) SendPayload(CoopRules.EncodeAim(me, _aimActor, null), hosting);
+            bool fresh = _aimActor != actor.GUID;
+            if (!fresh && !CoopRules.ShouldSendAim(Vector3.Distance(pos, _aimPos), Mathf.DeltaAngle(_aimFacing, facing), Time.unscaledTime - _aimAt)) return;
+            SendPayload(CoopRules.EncodeAim(me, actor.GUID, new[] { pos.x, pos.y, pos.z, facing }), hosting);
+            _aimActor = actor.GUID; _aimPos = pos; _aimFacing = facing; _aimAt = Time.unscaledTime;
+        }
+
+        /// <summary>Another player's spot: their dot moves there, or goes when they stop picking.</summary>
+        static void ShowMark(CombatGameState combat, Aim a)
+        {
+            string me = combat.NetworkGameInstance.CoopUnitMap?.LocalPlayerId;
+            Marks.TryGetValue(a.Actor, out Mark mark);
+            if (a.Spot == null || a.Owner == me)
+            {
+                if (mark != null) mark.Shown = false;
+                return;
+            }
+            if (mark == null) { Marks[a.Actor] = mark = new Mark(); Log.Info("move dots: " + CoopMenu.NameOf(a.Owner) + " is picking a spot"); }
+            mark.At = new Vector3(a.Spot[0], a.Spot[1], a.Spot[2]);
+            mark.Owner = a.Owner;
+            mark.Colour = CoopMenu.ColourOf(a.Owner, Math.Max(0, Seats.NumberOf(a.Owner) - 1));
+            mark.Seen = Time.unscaledTime;
+            mark.Shown = true;
+        }
+
+        /// <summary>A dot not refreshed for 12 s, or whose Mech died or changed hands, goes.</summary>
+        static void KeepMarks(CombatGameState combat)
+        {
+            foreach (var kv in Marks)
+            {
+                Mark m = kv.Value;
+                if (!m.Shown) continue;
+                AbstractActor actor = combat.FindActorByGUID(kv.Key);
+                if (Time.unscaledTime - m.Seen > 12f || actor == null || actor.IsDead || MechOwnership.OwnerIdOf(combat, actor) != m.Owner)
+                    m.Shown = false;
+            }
+        }
+
+        static void ClearMarks()
+        {
+            Marks.Clear();
+            if (_dotSource != null) { UnityEngine.Object.Destroy(_dotSource); _dotSource = null; }
+            foreach (KeyValuePair<Mesh, Material> look in DotLooks.Values)
+            {
+                if (look.Key != null) UnityEngine.Object.Destroy(look.Key);
+                if (look.Value != null) UnityEngine.Object.Destroy(look.Value);
+            }
+            DotLooks.Clear();
+        }
+
+        /// <summary>
+        /// Called inside the game's UI pass (MoveDotDrawPatch), right after it draws its own movement dots and before its
+        /// outline filter: each shown dot, as the game's normal dot (its mesh and material, UIMovementDot index 0), in its
+        /// player's colour (a copy of the mesh with that vertex colour, a copy of the material with that tint), laid flat as
+        /// the game lays its dots, gently pulsing.
+        /// </summary>
+        internal static void DrawDots(UnityEngine.Rendering.CommandBuffer buffer)
+        {
+            if (_marksFailed || buffer == null || Marks.Count == 0) return;
+            try
+            {
+                // The normal dot's mesh and material: the game's cache (UIMovementDot fills it once this player's own path
+                // dots have shown), else a hidden live copy of the reticle's dot (its SVG renderer builds the mesh only on a
+                // live object; the template is inactive), kept out of the game's batch and not drawn itself.
+                GameObject template = CombatMovementReticle.Instance?.movementDotTemplate;
+                if (template == null) return;
+                Mesh mesh = BattleTech.Rendering.UI.UIMovementDot.GetMesh(0);
+                Material material = BattleTech.Rendering.UI.UIMovementDot.GetMaterial(0);
+                if (mesh == null || material == null)
+                {
+                    if (_dotSource == null)
+                    {
+                        _dotSource = UnityEngine.Object.Instantiate(template);
+                        _dotSource.name = "SeamlessCoopDotSource";
+                        foreach (BattleTech.Rendering.UI.UIMovementDot batched in _dotSource.GetComponentsInChildren<BattleTech.Rendering.UI.UIMovementDot>(true))
+                            UnityEngine.Object.DestroyImmediate(batched);
+                        _dotSource.SetActive(true);
+                    }
+                    MeshRenderer r = _dotSource.GetComponent<MeshRenderer>();
+                    if (r != null) r.enabled = false;
+                    mesh = _dotSource.GetComponent<MeshFilter>()?.sharedMesh;
+                    material = r != null ? r.sharedMaterial : null;
+                    if (mesh == null || material == null) return; // built next frame
+                }
+                float pulse = 1f + Pulse * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI / PulseSeconds);
+                Vector3 size = template.transform.localScale * DotScale * pulse;
+                Quaternion flat = Quaternion.Euler(90f, 0f, 0f); // as MovementDotMgr lays them
+                foreach (Mark m in Marks.Values)
+                {
+                    if (!m.Shown) continue;
+                    if (!DotLooks.TryGetValue(m.Colour, out KeyValuePair<Mesh, Material> look) || look.Key == null || look.Value == null)
+                    {
+                        float[] rgb = CoopRules.Rgb(m.Colour);
+                        var tint = new Color(rgb[0], rgb[1], rgb[2], 1f);
+                        Mesh copy = UnityEngine.Object.Instantiate(mesh);
+                        Color[] was = copy.colors;
+                        var now = new Color[copy.vertexCount];
+                        for (int i = 0; i < now.Length; i++) now[i] = new Color(tint.r, tint.g, tint.b, i < was.Length ? was[i].a : 1f);
+                        copy.colors = now;
+                        var mat = new Material(material);
+                        var report = new List<string>();
+                        Tint(mat, rgb, "dot", report);
+                        DotLooks[m.Colour] = look = new KeyValuePair<Mesh, Material>(copy, mat);
+                        Log.Info("move dots: a dot in " + CoopRules.ColourNames[m.Colour] + " (shader " + material.shader?.name + ", vertex colours " + was.Length + ")");
+                    }
+                    buffer.DrawMesh(look.Key, Matrix4x4.TRS(m.At, flat, size), look.Value, 0, 0);
+                }
+            }
+            catch (Exception e) { _marksFailed = true; Log.Error("move dots turned off: others' planned spots aren't shown", e); }
         }
 
         // ---- the local player's movement circles in their colour
@@ -212,6 +393,40 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (!_reported) { _reported = true; Log.Info("movement circles: " + tinted + " parts take the player's colour (" + string.Join("; ", report.ToArray()) + ")"); }
             }
             catch (Exception e) { _tintFailed = true; Log.Error("movement circles keep the game's colour", e); }
+        }
+    }
+
+    /// <summary>
+    /// The others' move dots go into the game's own UI pass (ElementManager.RefreshCommandBufferInt draws the movement dots
+    /// into a temporary target, then its outline filter blits it to the screen): one call, PlayerIntents.DrawDots, right after
+    /// the last of the game's dot draws (the last DrawMeshInstanced), so the dots are drawn and outlined as the game's own.
+    /// </summary>
+    [HarmonyPatch(typeof(BattleTech.Rendering.UI.ElementManager), "RefreshCommandBufferInt")]
+    internal static class MoveDotDrawPatch
+    {
+        static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+        {
+            var codes = instructions.ToList();
+            MethodInfo instanced = AccessTools.Method(typeof(UnityEngine.Rendering.CommandBuffer), "DrawMeshInstanced",
+                new[] { typeof(Mesh), typeof(int), typeof(Material), typeof(int), typeof(Matrix4x4[]), typeof(int) });
+            FieldInfo buffer = AccessTools.Field(typeof(BattleTech.Rendering.UI.ElementManager), "_uiCommandBuffer");
+            int last = codes.FindLastIndex(c => c.Calls(instanced));
+            if (last < 0 || buffer == null || last + 1 >= codes.Count)
+            {
+                Log.Error("move dots: the game's UI pass has changed; others' planned spots aren't shown");
+                return codes;
+            }
+            var call = new List<CodeInstruction>
+            {
+                new CodeInstruction(OpCodes.Ldarg_0),
+                new CodeInstruction(OpCodes.Ldfld, buffer),
+                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(PlayerIntents), nameof(PlayerIntents.DrawDots))),
+            };
+            // The game's "if (no dangerous dots)" jumps to the next instruction: it lands on the call instead.
+            call[0].labels.AddRange(codes[last + 1].labels);
+            codes[last + 1].labels.Clear();
+            codes.InsertRange(last + 1, call);
+            return codes;
         }
     }
 

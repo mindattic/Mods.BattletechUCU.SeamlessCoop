@@ -241,7 +241,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             _retryAt = now.AddSeconds(3);
             if (_told) return;
             _told = true; // once per wait: the popup has STOP WAITING
-            CoopMenu.Show("WAITING FOR THE HOST", CoopRules.WaitingText(CoopCore.Settings.WaitForHostSeconds), ("OK", null), ("STOP WAITING", Stop));
+            CoopMenu.Show("WAITING FOR THE HOST", CoopRules.WaitingText(CoopCore.Settings.WaitForHostSeconds, Address != null), ("OK", null), ("STOP WAITING", Stop));
         }
 
         internal static void Tick()

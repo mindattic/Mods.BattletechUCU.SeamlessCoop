@@ -127,6 +127,8 @@ public class PatchTargetTests
             "OwnerPopupFollowsPlanPatch", "GuestEventChoicePatch", "CoopMenuButtonPatch",  "SecondPlayerProfilePatch", "SecondPlayerProfileSavePatch",
             // 2026-12-15: what each player is preparing, over their portraits (MOD7-T71)
             "IntentSelectionPatch", "IntentHostPatch",
+            // 2026-12-15: the intent label in the portrait name's font (MOD7-T73); the others' move dots in the game's UI pass (MOD7-T78)
+            "PortraitIntentPatch", "MoveDotDrawPatch",
             // 2026-12-15: nothing under SEAMLESS COOP takes the mouse, wheel or ESC (MOD7-T69)
             "CombatInputPatch", "CombatInputBlockedPatch", "CameraInputPatch", "EscapePatch",
             "JoinedHostPatch",

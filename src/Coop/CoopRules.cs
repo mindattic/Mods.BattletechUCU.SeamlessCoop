@@ -408,10 +408,30 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>
         /// The player colours (owner, 2026-12-11): one palette in the style of the first two, bright and the same strength
         /// (each channel 40, 9F or FF). P1 starts sky blue, P2 orange, P3 purple, P4 green (the first four; owner, 2026-12-12, MOD7-T60: red reads as damage); each seat may pick
-        /// another from the palette in PARTY, never one another seat has (SeatColour, NextColour).
+        /// another from the palette in OPTIONS > YOUR COLOUR, never one another seat has (SeatColour). Twenty (owner,
+        /// 2026-12-15, MOD7-T80: "make different colors per player an option too (just start with like 20 options dont do a
+        /// color wheel now)"); the first ten keep their places, so a colour picked before still means the same one.
         /// </summary>
-        public static readonly string[] ColourNames = { "Blue", "Orange", "Purple", "Green", "Yellow", "Cyan", "Red", "Magenta", "Lime", "Pink" };
-        public static readonly string[] ColourHex = { "409FFF", "FF9F40", "9F40FF", "40FF40", "FFFF40", "40FFFF", "FF4040", "FF40FF", "9FFF40", "FF409F" };
+        public static readonly string[] ColourNames = { "Blue", "Orange", "Purple", "Green", "Yellow", "Cyan", "Red", "Magenta", "Lime", "Pink",
+            "Teal", "Indigo", "Violet", "Rose", "Amber", "Mint", "White", "Silver", "Peach", "Lavender" };
+        public static readonly string[] ColourHex = { "409FFF", "FF9F40", "9F40FF", "40FF40", "FFFF40", "40FFFF", "FF4040", "FF40FF", "9FFF40", "FF409F",
+            "40FF9F", "6F40FF", "CF40FF", "FF406F", "FFCF40", "9FFFCF", "EFEFEF", "9FAFBF", "FFBF9F", "BF9FFF" };
+
+        /// <summary>A guest's pick of their own colour, sent to the host from anywhere (the ship or battle): "ccoop|colour|player|index".</summary>
+        public static string EncodeColourPick(string playerId, int colour) =>
+            SafeField(playerId) && colour >= 0 && colour < ColourHex.Length ? SyncPrefix + "colour|" + playerId + "|" + colour : null;
+
+        /// <summary>Reads EncodeColourPick; false if it isn't one or the colour is off the palette.</summary>
+        public static bool DecodeColourPick(string payload, out string playerId, out int colour)
+        {
+            playerId = null; colour = -1;
+            const string head = SyncPrefix + "colour|";
+            if (payload == null || !payload.StartsWith(head, StringComparison.Ordinal)) return false;
+            string[] f = payload.Substring(head.Length).Split('|');
+            if (f.Length != 2 || !SafeField(f[0]) || !int.TryParse(f[1], out colour) || colour < 0 || colour >= ColourHex.Length) return false;
+            playerId = f[0];
+            return true;
+        }
 
         /// <summary>The key a seat's picked colour is kept under (and sent to the guests by): "P1".."P4".</summary>
         public static string SeatColourKey(int seat) => "P" + seat;
@@ -886,6 +906,47 @@ namespace Mods.BattletechUCU.Coop
 
         static bool SafeField(string s) => !string.IsNullOrEmpty(s) && s.Length <= 128 && s.IndexOf('|') < 0;
 
+        // ---- Where a player is about to move (owner, 2026-12-15, MOD7-T78: "if another player is on move or sprint and they
+        // are selecting a place, highlight that place with an outline in their color so people can share where they plan to move")
+
+        /// <summary>The selection states that pick a spot to move to.</summary>
+        public static bool PicksASpot(string selectionState) =>
+            selectionState == "SelectionStateMove" || selectionState == "SelectionStateSprint" ||
+            selectionState == "SelectionStateJump" || selectionState == "SelectionStateMoveBackward";
+
+        /// <summary>A player's chosen spot for one Mech: "ccoop|aim|player|mech|x|y|z|facing" (world metres, degrees);
+        /// with no spot, "ccoop|aim|player|mech|" clears it.</summary>
+        public static string EncodeAim(string playerId, string actorGuid, float[] spot)
+        {
+            if (!SafeField(playerId) || !SafeField(actorGuid)) return null;
+            string head = SyncPrefix + "aim|" + playerId + "|" + actorGuid + "|";
+            if (spot == null) return head;
+            if (spot.Length != 4 || spot.Any(f => float.IsNaN(f) || float.IsInfinity(f))) return null;
+            return head + string.Join("|", spot.Select(f => f.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)).ToArray());
+        }
+
+        /// <summary>Reads EncodeAim: player, mech and the spot (null spot: cleared); false if it isn't one.</summary>
+        public static bool DecodeAim(string payload, out string playerId, out string actorGuid, out float[] spot)
+        {
+            playerId = actorGuid = null; spot = null;
+            const string head = SyncPrefix + "aim|";
+            if (payload == null || !payload.StartsWith(head, StringComparison.Ordinal)) return false;
+            string[] f = payload.Substring(head.Length).Split('|');
+            if (f.Length < 3 || !SafeField(f[0]) || !SafeField(f[1])) return false;
+            playerId = f[0]; actorGuid = f[1];
+            if (f.Length == 3 && f[2].Length == 0) return true;
+            if (f.Length != 6) return false;
+            spot = new float[4];
+            for (int i = 0; i < 4; i++)
+                if (!float.TryParse(f[2 + i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out spot[i])
+                    || float.IsNaN(spot[i]) || float.IsInfinity(spot[i]) || Math.Abs(spot[i]) > 100000f) return false;
+            return true;
+        }
+
+        /// <summary>Send the spot again: it moved half a metre or turned 10 degrees, at most ~7 a second; or every 5 s while it stands.</summary>
+        public static bool ShouldSendAim(float metresMoved, float degreesTurned, float secondsSinceSent) =>
+            secondsSinceSent >= 5f || (secondsSinceSent >= 0.15f && (metresMoved >= 0.5f || Math.Abs(degreesTurned) >= 10f));
+
         /// <summary>The connected guests to put on UCU's ready list (MOD7-T12, owner 2026-12-12: nobody waits on a
         /// click): every one not on it yet, when GuestsAlwaysReady is on. Empty ids are skipped.</summary>
         public static List<string> ReadyToAdd(ICollection<string> ready, IList<string> clientIds, bool alwaysReady)
@@ -948,10 +1009,13 @@ namespace Mods.BattletechUCU.Coop
             (string.IsNullOrEmpty(name) ? "A player" : name) + " has left." +
             (inBattle ? " You control their Mechs; if they rejoin they get them back between Mech turns." : "");
 
-        /// <summary>The friend's message while their game waits for a host who hasn't loaded a save yet.</summary>
-        public static string WaitingText(int waitSeconds) =>
-            "The host isn't hosting yet (still at their main menu?). Your game keeps trying for " +
-            (waitSeconds >= 120 ? waitSeconds / 60 + " minutes" : waitSeconds + " seconds") +
+        /// <summary>The friend's message while their game waits for a host who hasn't loaded a save yet. A typed address
+        /// that doesn't answer may also be wrong or blocked (MOD7-T76: a port not forwarded must not read as "not hosting yet").</summary>
+        public static string WaitingText(int waitSeconds, bool address = false) =>
+            (address
+                ? "The host doesn't answer yet. They may still be at their main menu, or the address is wrong or their port isn't open to you (forwarded, or a VPN both of you are on). "
+                : "The host isn't hosting yet (still at their main menu?). ") +
+            "Your game keeps trying for " + (waitSeconds >= 120 ? waitSeconds / 60 + " minutes" : waitSeconds + " seconds") +
             " and joins as soon as they load a save. Leave Join Campaign to stop.";
 
         /// <summary>Messages this mod sends the guest over UCU's campaign channel start with this (UCU ignores unknown ones).</summary>

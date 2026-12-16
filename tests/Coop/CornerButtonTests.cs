@@ -92,6 +92,36 @@ public class IntentTests
     public void TheGamesOwnButtonNameNamesAnAbility(string state, string action, string text) =>
         Assert.That(CoopRules.IntentText(state, action), Is.EqualTo(text));
 
+    [TestCase("SelectionStateMove", true)]
+    [TestCase("SelectionStateSprint", true)]
+    [TestCase("SelectionStateJump", true)]
+    [TestCase("SelectionStateMoveBackward", true)]
+    [TestCase("SelectionStateFire", false)]
+    [TestCase("SelectionStateDoneWithMech", false)]
+    public void MovingStatesShareTheirSpot(string state, bool picks) => Assert.That(CoopRules.PicksASpot(state), Is.EqualTo(picks));
+
+    [Test]
+    public void ASpotTravelsAndClears()
+    {
+        Assert.That(CoopRules.DecodeAim(CoopRules.EncodeAim("p2", "guid-1", new[] { 12.345f, -3f, 400.5f, 271f }), out string p, out string a, out float[] spot), Is.True);
+        Assert.That((p, a), Is.EqualTo(("p2", "guid-1")));
+        Assert.That(spot, Is.EqualTo(new[] { 12.35f, -3f, 400.5f, 271f }).Within(0.01f));
+        Assert.That(CoopRules.DecodeAim(CoopRules.EncodeAim("p2", "guid-1", null), out _, out _, out float[] cleared), Is.True);
+        Assert.That(cleared, Is.Null);
+        Assert.That(CoopRules.EncodeAim("p2", "guid-1", new[] { float.NaN, 0f, 0f, 0f }), Is.Null);
+        Assert.That(CoopRules.DecodeAim("ccoop|aim|p2|guid-1|1|2", out _, out _, out _), Is.False);
+        Assert.That(CoopRules.DecodeAim("ccoop|aim|p2|guid-1|1|2|x|4", out _, out _, out _), Is.False);
+        Assert.That(CoopRules.DecodeAim("ccoop|intent|p2|guid-1|Prep: Move", out _, out _, out _), Is.False);
+    }
+
+    [TestCase(0.6f, 0f, 0.2f, true, TestName = "AMovedSpotIsSent")]
+    [TestCase(0f, 12f, 0.2f, true, TestName = "ATurnedFacingIsSent")]
+    [TestCase(0.6f, 0f, 0.05f, false, TestName = "NotFasterThanAboutSevenASecond")]
+    [TestCase(0.1f, 2f, 1f, false, TestName = "NotForAJitter")]
+    [TestCase(0f, 0f, 5f, true, TestName = "AStandingSpotIsRefreshed")]
+    public void SpotsAreSentOnChange(float moved, float turned, float since, bool send) =>
+        Assert.That(CoopRules.ShouldSendAim(moved, turned, since), Is.EqualTo(send));
+
     [Test]
     public void AnIntentRoundTripsAndAClearIsEmpty()
     {

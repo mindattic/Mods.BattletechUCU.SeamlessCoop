@@ -23,4 +23,6 @@ public class WinAndLeaveTests
     }
     [Test] public void WaitingTextInMinutes() => Assert.That(CoopRules.WaitingText(300), Does.Contain("5 minutes").And.Contain("Leave Join Campaign to stop"));
     [Test] public void WaitingTextInSeconds() => Assert.That(CoopRules.WaitingText(60), Does.Contain("60 seconds"));
+    [Test] public void AnAddressThatDoesNotAnswerMayBeBlocked() =>
+        Assert.That(CoopRules.WaitingText(300, address: true), Does.Contain("port isn't open").And.Contain("address is wrong").And.Contain("5 minutes"));
 }

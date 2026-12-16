@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BattleTech;
+using BattleTech.Network;
 using UnityEngine;
 
 using Mods.BattletechUCU.Shared;
@@ -8,8 +9,8 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// The OPTIONS and CHEATS tabs of SEAMLESS COOP (SeamlessCoopScreen). OPTIONS: OPEN MANUAL, TEXT SIZE, SKIP INTROS, SKIP
-    /// MANUAL; kept in PlayerPrefs at once. CHEATS (the host's, on the ship or in battle), three a row, one click each:
+    /// The OPTIONS and CHEATS tabs of SEAMLESS COOP (SeamlessCoopScreen). OPTIONS: OPEN MANUAL, TEXT SIZE, YOUR COLOUR,
+    /// SKIP INTROS, SKIP MANUAL; kept in PlayerPrefs at once. CHEATS (the host's, on the ship or in battle), three a row, one click each:
     /// REPAIR ALL on the ship; KILL ON HIT (a switch), WIN MISSION and RESTOCK ALL AMMO in battle.
     /// </summary>
     internal static class CoopSettingsPage
@@ -90,6 +91,25 @@ namespace Mods.BattletechUCU.Coop.Patches
                 }
                 y += rowH + font * 0.6f;
 
+                // Your colour (MOD7-T80): twenty, ten a row; one another player has is dimmed and can't be picked.
+                GUI.Label(new Rect(0, y, labelW, rowH), "YOUR COLOUR", _label);
+                int mine = PlayerColours.Mine(), seat = PlayerColours.MySeat();
+                HashSet<int> taken = CoopRules.OtherSeatColours(CoopMenu.ChosenColours, Mathf.Max(1, seat));
+                int perRow = 10;
+                float cell = Mathf.Min(rowH - 6, (area.width - labelW) / perRow - 4);
+                for (int i = 0; i < CoopRules.ColourHex.Length; i++)
+                {
+                    var r = new Rect(labelW + (i % perRow) * (cell + 4), y + 3 + (i / perRow) * (cell + 4), cell, cell);
+                    Color c = GameLook.Hex(CoopRules.ColourHex[i], Color.white);
+                    bool off = taken.Contains(i);
+                    GameLook.Box(r, off ? new Color(c.r, c.g, c.b, 0.25f) : c);
+                    GameLook.Outline(r, i == mine ? CoopLook.Frame : r.Contains(e.mousePosition) && !off ? GameLook.Text : GameLook.Line, i == mine ? 2 : 1);
+                    if (!off && Clicked(e, r)) { e.Use(); PlayerColours.Pick(i); }
+                }
+                y += 2 * (cell + 4) + 6;
+                GUI.Label(new Rect(labelW, y, area.width - labelW, rowH * 0.8f), CoopRules.ColourNames[mine], _label);
+                y += rowH + font * 0.6f;
+
                 Section("GAME");
                 Check("SKIP INTROS", SkipIntros.On, () => SkipIntros.On = !SkipIntros.On);
                 Check("SKIP MANUAL", SkipManual.On, () => SkipManual.On = !SkipManual.On);
@@ -126,6 +146,25 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (!keepOpen) SeamlessCoopScreen.Close(); // the result shows on the game's screen
                 run();
             }
+        }
+    }
+
+    /// <summary>OPTIONS > YOUR COLOUR (MOD7-T80): the host (or a player alone) sets their seat's colour at once; a guest asks
+    /// the host, who keeps it and sends it to everyone (CoopMenu.SetSeatColour).</summary>
+    internal static class PlayerColours
+    {
+        internal static string MyId =>
+            UnityGameInstance.BattleTechGame?.Combat?.NetworkGameInstance?.CoopUnitMap?.LocalPlayerId ?? CoopMenu.LocalId;
+
+        internal static int MySeat() => CampaignPermissions.IsClient ? Seats.NumberOf(MyId) : 1;
+
+        internal static int Mine() => CoopMenu.ColourOf(MyId, Math.Max(0, MySeat() - 1));
+
+        internal static void Pick(int colour)
+        {
+            if (!CampaignPermissions.IsClient) { CoopMenu.SetSeatColour(1, colour, "you"); return; }
+            PlayerIntents.SendToEveryone(CoopRules.EncodeColourPick(MyId, colour));
+            Log.Info("asked the host for colour " + CoopRules.ColourNames[colour]);
         }
     }
 

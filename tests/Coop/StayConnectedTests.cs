@@ -12,6 +12,12 @@ public class StayConnectedTests
     public void JoiningRemembersOnlyASteamHost(string address, ulong expected) =>
         Assert.That(CoopRules.SteamHostOf(address), Is.EqualTo(expected));
 
+    [TestCase(true, false, true)]   // a conversation is playing: the joiner watches it (UCU)
+    [TestCase(true, true, false)]   // it ended before they joined: not replayed (MOD7-T92)
+    [TestCase(false, false, false)] // none yet
+    public void AJoinerSeesOnlyAConversationStillPlaying(bool has, bool ended, bool expected) =>
+        Assert.That(CoopRules.SendStoryToJoiner(has, ended), Is.EqualTo(expected));
+
     [TestCase("CONNECTION LOST", 7UL, true, false, true)]       // the link failed or the host's game closed
     [TestCase("REJOIN FAILED", 7UL, true, false, true)]
     [TestCase("REMOVED FROM CAMPAIGN", 7UL, true, false, false)] // kicked or banned

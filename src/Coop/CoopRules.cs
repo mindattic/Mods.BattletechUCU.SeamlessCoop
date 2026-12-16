@@ -805,6 +805,10 @@ namespace Mods.BattletechUCU.Coop
             return a.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && ulong.TryParse(a.Substring(prefix.Length), out ulong id) ? id : 0UL;
         }
 
+        /// <summary>Host: a friend who joins is sent the conversation playing now, never one that already ended (MOD7-T92: UCU
+        /// sent its last conversation, ended or not, and the joiner replayed all of it).</summary>
+        public static bool SendStoryToJoiner(bool hasConversation, bool ended) => hasConversation && !ended;
+
         /// <summary>
         /// Guest: UCU sent this game to the main menu with a popup (CampaignSessionClient.GoToMainMenu). Rejoin the same
         /// Steam host by itself when the connection dropped ("CONNECTION LOST": the link failed, or the host's game closed

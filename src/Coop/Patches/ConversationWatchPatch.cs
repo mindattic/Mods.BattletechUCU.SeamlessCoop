@@ -96,4 +96,47 @@ namespace Mods.BattletechUCU.Coop.Patches
             catch (Exception e) { Log.Error("conversation watch failed on the host; UCU takes the choice", e); return true; }
         }
     }
+
+    /// <summary>
+    /// Host: a friend who joins gets the conversation that is playing, as UCU sends it (CampaignStoryMirror.SendCurrent),
+    /// but never one that already ended (MOD7-T92). UCU sends current ?? lastTape and never clears current, so the last
+    /// conversation went to every later joiner, who replayed all of it over whatever their screen showed (played: the
+    /// Benefactor conversation over MISSION SETUP after a rejoin on the lance screen). The ended conversation is held back
+    /// for this one send and put back after it; the video part is UCU's.
+    /// </summary>
+    [HarmonyPatch]
+    internal static class JoinerSkipsEndedStoryPatch
+    {
+        static readonly Type Mirror = AccessTools.TypeByName("BattleTech.Network.Server.CampaignStoryMirror");
+        static readonly FieldInfo Current = Mirror == null ? null : AccessTools.Field(Mirror, "current");
+        static readonly FieldInfo Last = Mirror == null ? null : AccessTools.Field(Mirror, "lastTape");
+
+        static bool Prepare() => Mirror != null && Current != null && Last != null && TargetMethod() != null;
+        static MethodBase TargetMethod() => Mirror == null ? null : AccessTools.Method(Mirror, "SendCurrent");
+
+        static void Prefix(out object[] __state)
+        {
+            __state = null;
+            try
+            {
+                object current = Current.GetValue(null), last = Last.GetValue(null);
+                object tape = current ?? last;
+                bool ended = tape != null && Traverse.Create(tape).Field("Ended").GetValue<bool>();
+                if (CoopRules.SendStoryToJoiner(tape != null, ended)) return;
+                if (tape == null) return;
+                __state = new[] { current, last };
+                Current.SetValue(null, null);
+                Last.SetValue(null, null);
+                Log.Info("a friend joined: the conversation that already ended isn't replayed for them");
+            }
+            catch (Exception e) { Log.Error("could not check the conversation sent to a joiner", e); }
+        }
+
+        static void Finalizer(object[] __state)
+        {
+            if (__state == null) return;
+            try { Current.SetValue(null, __state[0]); Last.SetValue(null, __state[1]); }
+            catch (Exception e) { Log.Error("could not put the last conversation back", e); }
+        }
+    }
 }

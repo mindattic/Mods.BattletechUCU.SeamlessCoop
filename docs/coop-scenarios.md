@@ -28,6 +28,7 @@ the players apart; the mod adds nothing where UCU already does it.
 | B4 | Host kicks a guest on the ship | UCU, mod (`AutoHost` never hosts the host's copy) | played 2026-12-16 (MOD7-T83) |
 | B5 | Host's game killed mid-battle during the guest's turn | UCU, mod (`AutoRejoinPatch`, `Seats.TickCountPlan`) | played 2026-12-16 (MOD7-T86): the guest got CONNECTION LOST 34 s later ("Your game rejoins the host by itself, trying for up to 5 minutes") and retried every 8 s; it stopped after the 5 minutes (the host's restart took longer that time); joining from the list once the host had loaded the battle save again gave the guest back M3-M4 (Shadow Hawk, Spider) |
 | B6 | Host kicks a guest mid-battle (PARTY KICK) | UCU (`CampaignJoinGate.Kick`), mod (`CoopMenu.Kick`, `AutoRejoinPatch` skips a kick) | played 2026-12-16 (MOD7-T86): the guest got REMOVED FROM CAMPAIGN ("The host removed you from this campaign.") at once, the host took M3-M4 at once, the guest went to the main menu and didn't rejoin by themselves; joining again from the list gave them back M3-M4 |
+| B7 | Guest's game killed on the lance screen (MISSION SETUP), rejoins | UCU, mod (`Seats`, `FixedLanceSplitPatch`, `JoinerSkipsEndedStoryPatch`) | played 2026-12-16: back in 31 s with M3-M4 still theirs and READY to press; their game replayed the host's last conversation (ended minutes before) over MISSION SETUP, fixed in MOD7-T92 and played again: a rejoin after a finished crew chat replays nothing |
 
 ## Change of scene
 

@@ -1627,6 +1627,65 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>Why Player 2's conversation choice isn't taken.</summary>
         public const string WatchConversationText = "The host makes the choices in conversations; you're watching.";
 
+        /// <summary>A guest's answer click in a conversation or ship event (MOD7-T87): it marks their pick for everyone.</summary>
+        public const string PickMarkedText = "Your pick is marked for everyone; the host makes the choice.";
+
+        /// <summary>
+        /// A player's pick in a conversation ("talk") or ship event ("event"), MOD7-T87 (owner: "conversations to be led by
+        /// the host but put a color square next to the speaking option that the player 2 or 3 or 4 chooses"):
+        /// <c>ccoop|pick|v1|player|kind|index|label</c>; index -1 takes the pick back.
+        /// </summary>
+        public static string EncodePick(string player, string kind, int index, string label) =>
+            SyncPrefix + "pick|v1|" + Uri.EscapeDataString(player ?? "") + "|" + Uri.EscapeDataString(kind ?? "") + "|" +
+            index.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + Uri.EscapeDataString(label ?? "");
+
+        public static bool DecodePick(string payload, out string player, out string kind, out int index, out string label)
+        {
+            player = kind = label = null; index = -1;
+            const string head = SyncPrefix + "pick|v1|";
+            if (payload == null || !payload.StartsWith(head, StringComparison.Ordinal)) return false;
+            string[] f = payload.Substring(head.Length).Split('|');
+            if (f.Length != 4) return false;
+            try
+            {
+                player = Uri.UnescapeDataString(f[0]); kind = Uri.UnescapeDataString(f[1]); label = Uri.UnescapeDataString(f[3]);
+                if (!int.TryParse(f[2], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out index)) return false;
+            }
+            catch { return false; }
+            return player.Length > 0 && (kind == "talk" || kind == "event");
+        }
+
+        /// <summary>
+        /// Which shown answer a pick marks (MOD7-T87): the answer with the pick's words, else the one at its index (a
+        /// screen may word it slightly differently); -1 when neither is shown. labels: the answers shown now, in order.
+        /// </summary>
+        public static int PickedAnswer(IList<string> labels, int index, string label)
+        {
+            if (labels == null || index < 0) return -1;
+            string want = PlainAnswer(label);
+            if (want.Length > 0)
+                for (int i = 0; i < labels.Count; i++)
+                    if (PlainAnswer(labels[i]) == want) return i;
+            return index < labels.Count ? index : -1;
+        }
+
+        /// <summary>An answer's words without markup, case or extra spaces, for comparing screens.</summary>
+        public static string PlainAnswer(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            var sb = new System.Text.StringBuilder(text.Length);
+            bool tag = false, space = false;
+            foreach (char c in text)
+            {
+                if (c == '<') { tag = true; continue; }
+                if (tag) { if (c == '>') tag = false; continue; }
+                if (char.IsWhiteSpace(c)) { space = sb.Length > 0; continue; }
+                if (space) { sb.Append(' '); space = false; }
+                sb.Append(char.ToLowerInvariant(c));
+            }
+            return sb.ToString();
+        }
+
         /// <summary>Whether a guest's current grant (UCU's flags) lacks anything of the full ship grant.</summary>
         public static bool NeedsGuestGrant(int current) => (current & GuestShipGrant) != GuestShipGrant;
 

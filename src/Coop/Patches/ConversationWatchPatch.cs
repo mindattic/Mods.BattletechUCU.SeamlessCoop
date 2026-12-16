@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Reflection;
 using BattleTech.Network;
+using BattleTech.UI;
 using BattleTech.Network.Server;
 using BattleTech.Network.Server.Sessions;
 using HarmonyLib;
@@ -26,7 +27,7 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         static MethodBase TargetMethod() => AccessTools.Method(AccessTools.TypeByName("BattleTech.Network.Client.CampaignStoryClient"), "InterceptOptionClick");
 
-        static bool Prefix(ref bool __result)
+        static bool Prefix(int branch, ref bool __result)
         {
             try
             {
@@ -35,12 +36,16 @@ namespace Mods.BattletechUCU.Coop.Patches
                 // UCU plays the host's choice on this screen by clicking that answer itself (CampaignStoryClient.DriveReplay,
                 // applyingTape set): that click must go through, or the friend's conversation stops at the first choice.
                 if (ApplyingTape == null || (bool)ApplyingTape.GetValue(null)) return true;
-                __result = true; // the click is taken: nothing happens on the friend's screen
+                __result = true; // the click is taken: the host's answer plays on the friend's screen
+                // ...and it is the friend's pick, a square in their colour by that answer on every screen (MOD7-T87).
+                SGDialogOption picked = UnityEngine.Object.FindObjectsByType<SGDialogOption>(UnityEngine.FindObjectsInactive.Exclude, UnityEngine.FindObjectsSortMode.None)
+                    .FirstOrDefault(o => o.Index == branch);
+                ConversationPicks.Mine("talk", branch, picked?.CMP1ResponseLabel);
                 DateTime now = DateTime.UtcNow;
                 if ((now - _toldAt).TotalSeconds > 4)
                 {
                     _toldAt = now;
-                    Toast?.Invoke(null, new object[] { CoopRules.WatchConversationText, new object[0] });
+                    Toast?.Invoke(null, new object[] { CoopRules.PickMarkedText, new object[0] });
                 }
                 return false;
             }

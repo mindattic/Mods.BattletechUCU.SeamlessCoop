@@ -55,6 +55,30 @@ public class WinAndLeaveTests
         Assert.That(CoopRules.IsWireText(null), Is.False);
     }
 
+    [Test]
+    public void APickGoesOverTheWireAndBackAgain()
+    {
+        string wire = CoopRules.EncodePick("second-player-player-2", "event", 1, "Tell them | no");
+        Assert.That(CoopRules.DecodePick(wire, out string player, out string kind, out int index, out string label), Is.True);
+        Assert.That(player, Is.EqualTo("second-player-player-2"));
+        Assert.That(kind, Is.EqualTo("event"));
+        Assert.That(index, Is.EqualTo(1));
+        Assert.That(label, Is.EqualTo("Tell them | no"));
+        Assert.That(CoopRules.DecodePick(CoopRules.EncodePick("p", "chat", 0, ""), out _, out _, out _, out _), Is.False);
+        Assert.That(CoopRules.DecodePick("ccoop|where|v1|p|Store", out _, out _, out _, out _), Is.False);
+    }
+
+    [Test]
+    public void APickMarksTheAnswerWithItsWordsElseItsPlace()
+    {
+        var shown = new[] { "<color=#88f>[Tactics 3]</color> Flank them.", "Hold the line.", "Retreat." };
+        Assert.That(CoopRules.PickedAnswer(shown, 0, "Hold  the LINE."), Is.EqualTo(1));
+        Assert.That(CoopRules.PickedAnswer(shown, 2, "Something reworded"), Is.EqualTo(2));
+        Assert.That(CoopRules.PickedAnswer(shown, 5, "Gone"), Is.EqualTo(-1));
+        Assert.That(CoopRules.PickedAnswer(shown, -1, "Retreat."), Is.EqualTo(-1));
+        Assert.That(CoopRules.PlainAnswer("<b>Flank</b>  them."), Is.EqualTo("flank them."));
+    }
+
     /// <summary>MOD7-T83: a camera position the room lacks is skipped (it threw and left a guest's Mech Lab on screen).</summary>
     [Test] public void ACameraPositionTheRoomLacksIsSkipped()
     {

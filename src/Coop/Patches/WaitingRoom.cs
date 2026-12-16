@@ -318,7 +318,15 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 string target = Target.GetValue(__instance) as string;
                 if (target != null && target.StartsWith("steam:", StringComparison.Ordinal) && ulong.TryParse(target.Substring("steam:".Length), out ulong id))
-                    GuestWait.Started(id);
+                {
+                    // Steam won't connect a game to its own account (UCU logs "probe not sent"): say so, don't wait.
+                    if (CoopRules.IsOwnSteamId(id, WaitingRoom.MySteamId()))
+                    {
+                        Log.Info("direct address: " + id + " is this player's own Steam id; not waiting");
+                        CoopMenu.Show(CoopRules.OwnSteamIdTitle, CoopRules.OwnSteamIdText, ("OK", null));
+                    }
+                    else GuestWait.Started(id);
+                }
                 else if (Port.GetValue(__instance) is int port && port != 0)
                     GuestWait.StartedAddress(typed);
             }

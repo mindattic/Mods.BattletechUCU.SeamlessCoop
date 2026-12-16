@@ -25,4 +25,13 @@ public class WinAndLeaveTests
     [Test] public void WaitingTextInSeconds() => Assert.That(CoopRules.WaitingText(60), Does.Contain("60 seconds"));
     [Test] public void AnAddressThatDoesNotAnswerMayBeBlocked() =>
         Assert.That(CoopRules.WaitingText(300, address: true), Does.Contain("port isn't open").And.Contain("address is wrong").And.Contain("5 minutes"));
+
+    /// <summary>MOD7-T74: Steam never connects an account to itself.</summary>
+    [Test] public void YourOwnSteamIdIsNotAHost()
+    {
+        Assert.That(CoopRules.IsOwnSteamId(76561198022398620UL, "76561198022398620"), Is.True);
+        Assert.That(CoopRules.IsOwnSteamId(76561198022398621UL, "76561198022398620"), Is.False);
+        Assert.That(CoopRules.IsOwnSteamId(76561198022398620UL, null), Is.False); // Steam not running: let UCU try
+        Assert.That(CoopRules.IsOwnSteamId(0, "0"), Is.False);
+    }
 }

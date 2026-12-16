@@ -38,6 +38,7 @@ namespace Mods.BattletechUCU.Coop
         {
             Log.Open(Path.Combine(modDirectory, modName + ".log"));
             Patches.SecondPlayer.Init(modDirectory);
+            Patches.NetworkLog.Init(modDirectory);
             ShopAmmo.Install();
             ModSettings read = new ModSettings();
             try

@@ -615,6 +615,15 @@ namespace Mods.BattletechUCU.Coop
         public static bool ShouldHostBeforeContract(bool enabled, bool modeOn, bool isGuest, bool hosting) =>
             enabled && modeOn && !isGuest && !hosting;
 
+        /// <summary>A Steam id typed into DIRECT ADDRESS that is this player's own: Steam never connects an account to
+        /// itself, so the join can't work (MOD7-T74, played 2026-12-16: UCU logs "probe not sent").</summary>
+        public static bool IsOwnSteamId(ulong typed, string mine) =>
+            typed != 0 && mine != null && ulong.TryParse(mine, out ulong own) && own == typed;
+
+        public const string OwnSteamIdTitle = "YOUR OWN STEAM ID";
+        public const string OwnSteamIdText =
+            "That is your own Steam id. Type your host's instead: they find it in SEAMLESS COOP > PARTY > YOUR ADDRESS, or they can send you a STEAM INVITE.";
+
         /// <summary>The one-PC second player's callsign (coop-second-player.txt's first line): letters, digits, space, - and _,
         /// at most 20; "Player 2" when empty.</summary>
         public static string SecondPlayerName(string line)

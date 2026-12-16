@@ -39,6 +39,44 @@ namespace Mods.BattletechUCU.Coop.Patches
         }
     }
 
+    /// <summary>
+    /// UCU's own network log, for a join that doesn't connect (MOD7-T74): UCU writes each step of a connection (its "[R4]"
+    /// lines: transport, Steam socket started, probe, Steam connect, closed and why) to the logger Network.Core, which the
+    /// game's logger profile leaves at errors only. A file coop-network-log.txt in the game folder (beside
+    /// coop-second-player.txt) turns it up to its normal lines, in ModTek's battletech_log.txt; the profile is applied again
+    /// as the game loads, so the level is checked on every game tick. Without the file nothing changes.
+    /// </summary>
+    internal static class NetworkLog
+    {
+        internal const string FileName = "coop-network-log.txt";
+        internal static bool On { get; private set; }
+        static HBS.Logging.ILog _network;
+
+        internal static void Init(string modDirectory)
+        {
+            try
+            {
+                string file = Path.Combine(Path.GetFullPath(Path.Combine(modDirectory, "..", "..")), FileName);
+                if (!File.Exists(file)) return;
+                On = true;
+                Log.Info("UCU's network log is on (" + file + "): its [R4] lines go to Mods\\.modtek\\battletech_log.txt");
+                Tick();
+            }
+            catch (Exception e) { Log.Error("could not read " + FileName, e); }
+        }
+
+        internal static void Tick()
+        {
+            if (!On) return;
+            try
+            {
+                if (_network == null) _network = HBS.Logging.Logger.GetLogger("Network.Core");
+                if (!_network.IsLogEnabled) HBS.Logging.Logger.SetLoggerLevel("Network.Core", HBS.Logging.LogLevel.Log);
+            }
+            catch (Exception e) { On = false; Log.Error("UCU's network log could not be turned on", e); }
+        }
+    }
+
     /// <summary>The profile read from the shared profiles.dat becomes the second player, in memory only.</summary>
     [HarmonyPatch(typeof(ProfileManager), nameof(ProfileManager.LoadSaveData))]
     internal static class SecondPlayerProfilePatch

@@ -143,6 +143,7 @@ namespace Mods.BattletechUCU.Coop.Patches
     {
         static void Postfix(GameInstance __instance)
         {
+            NetworkLog.Tick(); // catches its own failure
             if (__instance != null) Invite.Tick(__instance); // each step catches its own failure
         }
     }

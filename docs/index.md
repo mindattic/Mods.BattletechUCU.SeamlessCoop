@@ -2,7 +2,7 @@
 title: Seamless Coop
 ---
 
-# Seamless Coop v68 for UCU 2.4.8-5B
+# Seamless Coop v78 for UCU 2.4.10-5B
 
 **Campaign and Career co-op for up to four players in [BATTLETECH UCU](https://github.com/BATTLETECH-Unofficial-Community-Update/BattleTech-UCU)**, on UCU's own multiplayer and the game's own saves. The host loads a save, up to three friends join from Steam, each controls the lance slots the host gives them, and the team stays together through every load, mission and trip to the main menu. Skirmish is left exactly as UCU has it.
 
@@ -10,7 +10,7 @@ title: Seamless Coop
 
 ## Install
 
-1. BATTLETECH UCU 2.4.8-5B with **Mod support** ticked (ModTek). On the launcher's **Mod pack** step choose **No mod pack: play UCU as it is**; nothing there needs setting for this mod.
+1. BATTLETECH UCU 2.4.10-5B with **Mod support** ticked (ModTek). On the launcher's **Mod pack** step choose **No mod pack: play UCU as it is**; nothing there needs setting for this mod.
 2. Delete the old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (and any old CampaignCoop, CareerCoop or SkirmishCoop folder), then unzip `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` (the one in `dist/`) into the game's `Mods` folder: it holds the folder `Mods.BattletechUCU.SeamlessCoop`, whose `version.txt` names the build and the UCU release.
 3. **Every player has the same Mods folder**: the same mods at the same version, and the same mods that add Mechs, gear or hardpoints (such as the CAB model packs). Otherwise UCU refuses the join with "WRONG GAME VERSION OR CONTENT".
 
@@ -38,7 +38,8 @@ Builds are numbered by commit (v68 is the 68th); `version.txt` in the zip also n
 
 | UCU release | Builds | Date |
 |---|---|---|
-| 2.4.8-5B | v66-v68 | 2026-12-13 |
+| 2.4.10-5B | v78 | 2026-12-16 |
+| 2.4.8-5B | v66-v77 | 2026-12-13 to 2026-12-15 |
 | 2.4.7-5B | v50-v65 | 2026-12-11 to 2026-12-13 |
 | 2.4.6-5B | 16 | 2026-12-11 |
 | 2.4.5-5B | 17 | 2026-12-10 |

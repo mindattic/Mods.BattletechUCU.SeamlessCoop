@@ -55,7 +55,9 @@ public class PatchTargetTests
                 MethodDefinition target = t.Methods.SingleOrDefault(m => m.Name == "TargetMethod");
                 if (target == null) { yield return (t, null, null); continue; } // reported as "target type not in UCU", never thrown
                 string[] names = target.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr).Select(i => (string)i.Operand).ToArray();
-                yield return (t, names.Length == 2 ? Game.GetType(names[0]) : null, names.Length == 2 ? names[1] : null);
+                // A third string names the one argument's type, to pick one overload (JoinedHostPatch: GameBrowser.JoinGame(NetworkGameInfo)).
+                bool named = names.Length == 2 || names.Length == 3;
+                yield return (t, named ? Game.GetType(names[0]) : null, named ? names[1] : null);
                 continue;
             }
             var typeRef = (TypeReference)a.ConstructorArguments[0].Value;
@@ -80,6 +82,10 @@ public class PatchTargetTests
     {
         var found = type.Methods.Where(m => m.Name == method).ToList();
         CustomAttribute a = patch.CustomAttributes.FirstOrDefault(c => c.AttributeType.Name == "HarmonyPatch");
+        string[] byName = patch.Methods.SingleOrDefault(m => m.Name == "TargetMethod")?.Body.Instructions
+            .Where(i => i.OpCode == OpCodes.Ldstr).Select(i => (string)i.Operand).ToArray();
+        if (byName != null && byName.Length == 3)
+            found = found.Where(m => m.Parameters.Count == 1 && m.Parameters[0].ParameterType.FullName == byName[2]).ToList();
         var args = a?.ConstructorArguments.FirstOrDefault(c => c.Type is ArrayType at && at.ElementType.Name == "Type");
         if (args?.Value is CustomAttributeArgument[] list)
         {
@@ -105,8 +111,7 @@ public class PatchTargetTests
             "HostedBattleIsCoopPatch", "HostedBattleSeatPatch", "SyncReceivePatch", "InviteWhileHostingPatch",
             // v2.4.3-5B: Win Mission pays the maximum; Player 2 watches conversations
             "MaxRewardsPatch", "GuestConversationClickPatch", "GuestConversationChoicePatch",
-            // four players: the team follows the host to another campaign or to Career
-            "FollowHostToOtherCampaignPatch", "GuestsFollowHostOutOfBattlePatch",
+            // (UCU 2.4.9-5B follows the host to another campaign and out of a battle left by LOAD itself: those patches are gone)
             // from v6 (merged): crew chats to the guests, notices of what the others changed
             "CrewChatMirrorPatch", "PartnerRequestPatch", "OwnRequestPatch",
             // v2.4.3-5B: UCU's co-op battle-load fixes installed at the main menu (a co-op battle-save load hung)
@@ -200,6 +205,27 @@ public class PatchTargetTests
         Assert.That(click.Body.Instructions.Any(i => i.Operand is MethodReference r && r.Name == "InterceptOptionClick"), Is.True);
     }
 
+    /// <summary>
+    /// UCU 2.4.9-5B took two of the mod's co-op fixes in (the mod's FollowHostToOtherCampaignPatch and
+    /// GuestsFollowHostOutOfBattlePatch are gone): a guest loads the host's other campaign fresh (FinishSet ->
+    /// IsOtherCampaign -> StartOtherCampaignReload), and a battle left without its result (the host's Esc > LOAD of a
+    /// ship save) sends the friends home once the host's ship is up (NotifyCombatEnded -> ArmUnresolvedReturn,
+    /// PumpUnresolvedReturn sets returnPending). This fails if UCU drops either, so the patches can come back.
+    /// </summary>
+    [Test]
+    public void UcuFollowsTheHostToAnotherCampaignAndOutOfABattleLeftByLoad()
+    {
+        TypeDefinition client = Game.GetType("BattleTech.Network.Client.CampaignSessionClient");
+        MethodDefinition finish = client.Methods.Single(m => m.Name == "FinishSet");
+        Assert.That(finish.Body.Instructions.Any(i => i.Operand is MethodReference r && r.Name == "IsOtherCampaign"), Is.True, "FinishSet checks for another campaign");
+        Assert.That(finish.Body.Instructions.Any(i => i.Operand is MethodReference r && r.Name == "StartOtherCampaignReload"), Is.True, "and loads it fresh");
+        TypeDefinition host = Game.GetType("BattleTech.Network.Server.CampaignSessionHost");
+        MethodDefinition ended = host.Methods.Single(m => m.Name == "NotifyCombatEnded");
+        Assert.That(ended.Body.Instructions.Any(i => i.Operand is MethodReference r && r.Name == "ArmUnresolvedReturn"), Is.True, "an unresolved battle arms the return");
+        MethodDefinition pump = host.Methods.Single(m => m.Name == "PumpUnresolvedReturn");
+        Assert.That(pump.Body.Instructions.Any(i => i.Operand is FieldReference f && f.Name == "returnPending" && i.OpCode == OpCodes.Stfld), Is.True, "and sends UCU's return");
+    }
+
     [Test]
     public void EveryPatchTargetExistsOnce()
     {
@@ -273,7 +299,8 @@ public class PatchTargetTests
                     if (f == null) problems.Add(m.DeclaringType.Name + ": field " + g.GenericArguments[0].Name + "." + field + " not in UCU");
                     else if (f.FieldType.FullName != g.GenericArguments[1].FullName) problems.Add(m.DeclaringType.Name + ": field " + field + " is " + f.FieldType.FullName + ", mod expects " + g.GenericArguments[1].FullName);
                 }
-                else if (called.Name == "Method" && Back<string>(ins, i, 4) is string method && Back<TypeReference>(ins, i, 6) is TypeReference tr)
+                else if (called.Name == "Method" && Back<string>(ins, i, 4) is string method && Back<TypeReference>(ins, i, 6) is TypeReference tr
+                         && Mod.GetType(tr.FullName) == null) // the mod's own methods (a transpiler's call to PlayerIntents.DrawDots) aren't UCU's
                 {
                     found++;
                     TypeDefinition owner = Game.GetType(tr.FullName);

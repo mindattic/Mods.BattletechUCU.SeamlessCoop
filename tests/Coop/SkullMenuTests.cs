@@ -76,7 +76,7 @@ public class SkullMenuTests
     public void TheManualExplainsTheSkullMenuAndSlots()
     {
         string all = string.Join("\n", CoopRules.InfoPages("x").Select(p => p.title + "\n" + p.text));
-        Assert.That(all, Does.Contain("PLAYERS"));
+        Assert.That(all, Does.Contain("PARTY"));
         Assert.That(all, Does.Contain("M1"));
         Assert.That(all, Does.Contain("READY"));
         Assert.That(all, Does.Not.Contain("'Mech"));

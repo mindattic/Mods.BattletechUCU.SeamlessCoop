@@ -13,7 +13,7 @@ public class ModRulesTests
         Assert.That(CoopRules.ManualTitle("2.4.7-5B"), Is.EqualTo("Seamless Coop v2.4.7-5B"), "every page's title: the mod and the UCU release");
         Assert.That(pages[0].text, Does.Contain("OPEN MANUAL"), "page 1 says where the MANUAL is again");
         string all = string.Join("\n", pages.Select(p => p.text));
-        foreach (string must in new[] { "Invite to Game", "STEAM INVITE", "DIRECT ADDRESS", "LOG", "PLAYERS", "M1", "READY", "DEPLOY", "ENTER", "nothing co-op goes into them", "WIN MISSION", "SEAMLESS COOP", "RESTOCK ALL AMMO", "KILL ON HIT" })
+        foreach (string must in new[] { "Invite to Game", "STEAM INVITE", "DIRECT ADDRESS", "PARTY", "M1", "READY", "DEPLOY", "nothing co-op goes into them", "WIN MISSION", "SEAMLESS COOP", "RESTOCK ALL AMMO", "KILL ON HIT" })
             Assert.That(all, Does.Contain(must), must);
         Assert.That(all, Does.Not.Contain("'Mech"));
     }

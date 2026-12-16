@@ -38,12 +38,4 @@ public class StayConnectedTests
         Assert.That(text, Does.Contain("5 minutes"));
         Assert.That(text, Does.Contain("leave it to stop"));
     }
-
-    [TestCase(true, false, true, 1, CoopRules.ShipReturn.Send)]  // the host is on the ship with a friend: send them home
-    [TestCase(true, false, false, 1, CoopRules.ShipReturn.Wait)] // still loading the ship
-    [TestCase(true, true, false, 1, CoopRules.ShipReturn.Drop)]  // another battle loaded: UCU's rejoin brings them
-    [TestCase(true, false, true, 0, CoopRules.ShipReturn.Drop)]  // nobody to send
-    [TestCase(false, false, true, 1, CoopRules.ShipReturn.Drop)] // the session closed (main menu)
-    public void FriendsFollowTheHostOutOfABattleLeftByLoad(bool hosting, bool inBattle, bool shipReady, int friends, CoopRules.ShipReturn expected) =>
-        Assert.That(CoopRules.GuestsHomeAfterUnresolvedBattle(hosting, inBattle, shipReady, friends), Is.EqualTo(expected));
 }

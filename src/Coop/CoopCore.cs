@@ -210,9 +210,6 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>The most players in a session, the host included (2-4; UCU's limit is 4).</summary>
         public int MaxPlayers = 4;
 
-        /// <summary>When the host loads a different save (another campaign, or Campaign to Career), the guests load it fresh.</summary>
-        public bool FollowHostAcrossSaves = true;
-
         /// <summary>One-on-one crew chats on the host's ship are sent to every guest like story conversations.</summary>
         public bool MirrorCrewChats = true;
 

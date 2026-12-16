@@ -57,6 +57,6 @@ public class WaitingRoomTests
     public void TheManualExplainsMakingAParty()
     {
         string all = string.Join("\n", System.Linq.Enumerable.Select(CoopRules.InfoPages("1"), p => p.title + " " + p.text));
-        Assert.That(all, Does.Contain("MAKE A PARTY").And.Contain("YOUR ADDRESS").And.Contain("only chat"));
+        Assert.That(all, Does.Contain("MAKE A PARTY").And.Contain("YOUR ADDRESS").And.Contain("The chat is the game's own"));
     }
 }

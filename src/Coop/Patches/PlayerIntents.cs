@@ -416,7 +416,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 CombatGameState combat = UnityGameInstance.BattleTechGame?.Combat;
-                Camera cam = Camera.main;
+                Camera cam = CameraControl.Instance?.GetMainCamera() ?? Camera.main; // the battle camera isn't tagged MainCamera
                 if (combat == null || cam == null) return;
                 var onTarget = new Dictionary<string, int>();
                 Matrix4x4 matrix = GUI.matrix;

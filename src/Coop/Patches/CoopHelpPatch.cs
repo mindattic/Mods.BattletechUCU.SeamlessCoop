@@ -49,7 +49,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (waiting)
                 {
                     // Hosting alone (every battle is joinable now): no popup in a single-player-feeling game, one chat line.
-                    combat.MessageCenter.PublishMessage(new ChatMessage(string.Empty, CoopRules.JoinableLine(), localOrigin: false) { LocalOnly = true, SystemMessage = true });
+                    combat.MessageCenter.PublishMessage(new ChatMessage("Co-op", CoopRules.JoinableLine(), localOrigin: false) { LocalOnly = true, SystemMessage = true });
                     Log.Info("co-op battle alone: joinable line posted");
                     return;
                 }
@@ -57,7 +57,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 {
                     // A popup pauses the battle for everyone, and on a drop-in it opens mid-battle (played 2026-12-12: the
                     // host's game sat at timeScale 0 behind it after Player 2 rejoined). SKIP MANUAL: one chat line.
-                    combat.MessageCenter.PublishMessage(new ChatMessage(string.Empty, CoopRules.PlanText(), localOrigin: false) { LocalOnly = true, SystemMessage = true });
+                    combat.MessageCenter.PublishMessage(new ChatMessage("Co-op", CoopRules.PlanText(), localOrigin: false) { LocalOnly = true, SystemMessage = true });
                     Log.Info("co-op help skipped (SKIP MANUAL): the plan posted as a chat line");
                     return;
                 }

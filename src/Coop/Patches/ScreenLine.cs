@@ -19,7 +19,6 @@ namespace Mods.BattletechUCU.Coop.Patches
         static Canvas _canvas;
         static readonly Dictionary<string, TextMeshProUGUI> Lines = new Dictionary<string, TextMeshProUGUI>();
         static TMP_FontAsset _font;
-        static Material _material;
 
         /// <summary>Every frame (Invite.Tick): each line shown while its owner has words for it.</summary>
         internal static void Tick(GameInstance game)
@@ -71,7 +70,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             rt.pivot = new Vector2(0.5f, 1f);
             var label = go.AddComponent<TextMeshProUGUI>();
             label.font = _font;
-            if (_material != null) label.fontSharedMaterial = _material;
+            label.fontSharedMaterial = _font.material; // the font's own: another label's may carry a mask that hides the text
             label.richText = true; // the lines colour each player's name
             label.raycastTarget = false;
             label.textWrappingMode = TextWrappingModes.NoWrap;
@@ -93,16 +92,13 @@ namespace Mods.BattletechUCU.Coop.Patches
         {
             if (_font != null) return true;
             var uses = new Dictionary<TMP_FontAsset, int>();
-            var material = new Dictionary<TMP_FontAsset, Material>();
             foreach (TMP_Text t in Resources.FindObjectsOfTypeAll<TMP_Text>())
             {
                 if (t == null || t.font == null || t.name.StartsWith("SeamlessCoop", StringComparison.Ordinal)) continue;
                 uses[t.font] = uses.TryGetValue(t.font, out int n) ? n + 1 : 1;
-                if (!material.ContainsKey(t.font) && t.fontSharedMaterial != null) material[t.font] = t.fontSharedMaterial;
             }
             if (uses.Count == 0) return false;
             _font = uses.OrderByDescending(p => p.Value).First().Key;
-            material.TryGetValue(_font, out _material);
             Log.Info("COOP screen lines: the game's font " + _font.name + " (" + uses[_font] + " labels)");
             return true;
         }

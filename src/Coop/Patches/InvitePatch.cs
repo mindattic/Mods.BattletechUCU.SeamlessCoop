@@ -56,6 +56,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             ("restock ammo", g => RestockAmmo.Tick(g.Combat)),
             ("player intents", PlayerIntents.Tick),
             ("ship locks", ShipLocks.Tick),
+            ("MechWarrior locks", PilotLocks.Tick),
             ("joining notices", WaitingRoom.TickJoining),
             ("connected notices", g => { while (Connected.TryDequeue(out string name)) Announce(g, CoopRules.ConnectedText(name, g.Combat != null)); }),
             ("leavers", WatchLeavers),

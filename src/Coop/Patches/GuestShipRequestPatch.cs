@@ -46,6 +46,16 @@ namespace Mods.BattletechUCU.Coop.Patches
             Log.Info("ship request " + op + (sent ? " sent" : " not sent (not connected)"));
         }
 
+        /// <summary>Guest: a ship request with no popup either way (MechWarrior check-out and check-in).</summary>
+        internal static void SendQuiet(string op, params string[] fields)
+        {
+            if (!CampaignPermissions.IsClient) return;
+            CampaignRequestClient.Begin(CoopRules.ShipRequestKind, CoopRules.EncodeShipRequest(op, fields), "", (ok, text) =>
+            {
+                if (!ok) Log.Info("ship request " + op + " refused by the host: " + text);
+            }, true);
+        }
+
         /// <summary>Re-gates a ship button UCU gated as host-only, so it follows the guest's FullControl grant instead.</summary>
         internal static void Regate(object instance, string buttonField)
         {
@@ -80,7 +90,9 @@ namespace Mods.BattletechUCU.Coop.Patches
             finally { EndScope.Invoke(host, null); }
             if (!ok) { Refuse.Invoke(host, new object[] { session, id, reason }); return true; }
             Accept.Invoke(host, new object[] { session, id, "ccoop;ship;" + parts[3] });
-            MarkDirty.Invoke(host, new object[] { "ccoop" }); // UCU sends the guest a fresh ship snapshot
+            // UCU sends the guest a fresh ship snapshot; a check-out changes nothing in the campaign, so none follows it.
+            if (!(CoopRules.TryDecodeShipRequest(parts[3], out string done, out _) && CoopRules.IsPilotLockOp(done)))
+                MarkDirty.Invoke(host, new object[] { "ccoop" });
             return true;
         }
 
@@ -153,6 +165,10 @@ namespace Mods.BattletechUCU.Coop.Patches
                     reason = "Another player has that colour.";
                     return false;
                 }
+
+                case "pilot-out":
+                case "pilot-in":
+                    return PilotLocks.Request(playerId, op, f, out reason);
 
                 case "repairall":
                 {

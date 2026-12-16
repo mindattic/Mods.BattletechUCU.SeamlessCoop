@@ -630,6 +630,51 @@ namespace Mods.BattletechUCU.Coop
             return who;
         }
 
+        /// <summary>Why a MechWarrior can't be changed: who has them out (MOD7-T81).</summary>
+        public static string PilotLockText(string holder, string callsign) =>
+            (string.IsNullOrWhiteSpace(holder) ? "Another player" : holder) + " is working with " +
+            (string.IsNullOrWhiteSpace(callsign) ? "this MechWarrior" : callsign) + " in the Barracks. Wait until they pick someone else or leave.";
+
+        /// <summary>The ship requests that only check a MechWarrior out or in: no ship snapshot follows them.</summary>
+        public static bool IsPilotLockOp(string op) => op == "pilot-out" || op == "pilot-in";
+
+        /// <summary>The MechWarrior a UCU Barracks request changes ("v1;op;version;pilotId;..."; levelup, dismiss and
+        /// customize; hire names a new one, so it isn't checked).</summary>
+        public static bool TryReadPilotRequest(string args, out string op, out string pilotId)
+        {
+            op = null; pilotId = null;
+            string[] f = (args ?? "").Split(';');
+            if (f.Length < 4 || f[0] != "v1") return false;
+            if (f[1] != "levelup" && f[1] != "dismiss" && f[1] != "customize") return false;
+            try { pilotId = Uri.UnescapeDataString(f[3]); } catch { return false; }
+            op = f[1];
+            return pilotId.Length > 0;
+        }
+
+        /// <summary>The host's MechWarrior check-out table, to guests: ccoop|pilots|v1|id,holder;id,holder (escaped).</summary>
+        public static string EncodePilotLocks(IDictionary<string, string> table) =>
+            SyncPrefix + "pilots|v1|" + string.Join(";", table.OrderBy(r => r.Key, StringComparer.Ordinal)
+                .Select(r => Uri.EscapeDataString(r.Key) + "," + Uri.EscapeDataString(r.Value ?? "")).ToArray());
+
+        public static Dictionary<string, string> DecodePilotLocks(string payload)
+        {
+            const string head = SyncPrefix + "pilots|v1|";
+            if (payload == null || !payload.StartsWith(head, StringComparison.Ordinal)) return null;
+            var table = new Dictionary<string, string>(StringComparer.Ordinal);
+            try
+            {
+                foreach (string row in payload.Substring(head.Length).Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string[] kv = row.Split(',');
+                    if (kv.Length != 2) continue;
+                    string id = Uri.UnescapeDataString(kv[0]), holder = Uri.UnescapeDataString(kv[1]);
+                    if (id.Length > 0 && holder.Length > 0) table[id] = holder;
+                }
+            }
+            catch { return null; }
+            return table;
+        }
+
         /// <summary>The ship camera can move to position i of a room with n positions (a flashpoint room picks one of three
         /// sets at random, so all three must have it) (MOD7-T83).</summary>
         public static bool HasCameraPosition(int i, int n, bool flashpoint, int n1, int n2) =>

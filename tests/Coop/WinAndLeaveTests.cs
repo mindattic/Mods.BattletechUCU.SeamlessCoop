@@ -56,6 +56,25 @@ public class WinAndLeaveTests
         Assert.That(CoopRules.HasCameraPosition(-1, 3, false, 0, 0), Is.False);
     }
 
+    /// <summary>MOD7-T81: the MechWarrior check-out table travels; UCU's Barracks requests name the MechWarrior.</summary>
+    [Test] public void MechWarriorCheckOuts()
+    {
+        var table = new System.Collections.Generic.Dictionary<string, string> { ["pilot_sim_starter_medusa"] = "p2", ["pilot,odd;id"] = "host id" };
+        string payload = CoopRules.EncodePilotLocks(table);
+        Assert.That(payload, Does.StartWith("ccoop|pilots|v1|"));
+        Assert.That(CoopRules.DecodePilotLocks(payload), Is.EquivalentTo(table));
+        Assert.That(CoopRules.DecodePilotLocks("ccoop|pilots|v1|"), Is.Empty);
+        Assert.That(CoopRules.DecodePilotLocks("ccoop|intent|x"), Is.Null);
+
+        Assert.That(CoopRules.TryReadPilotRequest("v1;levelup;3;pilot_sim_starter_medusa;9;1,2,3,4;x", out string op, out string id), Is.True);
+        Assert.That(op, Is.EqualTo("levelup"));
+        Assert.That(id, Is.EqualTo("pilot_sim_starter_medusa"));
+        Assert.That(CoopRules.TryReadPilotRequest("v1;hire;3;pilot_x", out _, out _), Is.False);
+        Assert.That(CoopRules.TryReadPilotRequest("v1;dismiss;3", out _, out _), Is.False);
+        Assert.That(CoopRules.IsPilotLockOp("pilot-out") && CoopRules.IsPilotLockOp("pilot-in") && !CoopRules.IsPilotLockOp("colour"), Is.True);
+        Assert.That(CoopRules.PilotLockText("Player 2", "Medusa"), Does.StartWith("Player 2 is working with Medusa in the Barracks."));
+    }
+
     /// <summary>MOD7-T74: Steam never connects an account to itself.</summary>
     [Test] public void YourOwnSteamIdIsNotAHost()
     {

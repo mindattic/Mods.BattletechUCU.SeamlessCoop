@@ -133,6 +133,8 @@ public class PatchTargetTests
             "MechBayLockRowPatch", "HostScrapClaimPatch", "GuestScrapClaimPatch",
             // 2026-12-16: a guest's Mech Lab closes cleanly and isn't covered by the ship's panels (MOD7-T83)
             "GuestLabViewAfterSnapshotPatch", "CameraPositionGuardPatch",
+            // 2026-12-16: MechWarriors are checked out in the Barracks (MOD7-T81)
+            "PilotPagePatch", "PilotEditPatch", "PilotRequestPatch", "PilotRosterBadgePatch",
             // 2026-12-15: nothing under SEAMLESS COOP takes the mouse, wheel or ESC (MOD7-T69)
             "CombatInputPatch", "CombatInputBlockedPatch", "CameraInputPatch", "EscapePatch",
             "JoinedHostPatch",

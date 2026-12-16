@@ -29,11 +29,9 @@ namespace Mods.BattletechUCU.Coop.Patches
         static readonly PropertyInfo HostLocks = AccessTools.Property(typeof(CampaignSessionHost), "MechLabLocks");
         static readonly PropertyInfo HostId = AccessTools.Property(typeof(CampaignSessionHost), "CMP11HostId");
         static readonly List<MechBayMechUnitElement> Slots = new List<MechBayMechUnitElement>();
-        static readonly Dictionary<MechBayMechUnitElement, GameObject> Overlays = new Dictionary<MechBayMechUnitElement, GameObject>();
-        static readonly Dictionary<MechBayMechUnitElement, TMP_Text> Labels = new Dictionary<MechBayMechUnitElement, TMP_Text>();
-        static readonly Dictionary<GameObject, List<KeyValuePair<UnityEngine.UI.Graphic, Color>>> Tints = new Dictionary<GameObject, List<KeyValuePair<UnityEngine.UI.Graphic, Color>>>();
+        static readonly LockBadge Badges = new LockBadge("the Mech Bay", "the repair overlay");
         static float _next;
-        static bool _failed, _reported;
+        static bool _failed;
 
         /// <summary>A Mech Bay slot was filled (MechBayLockRowPatch): it is watched while it lives.</summary>
         internal static void Saw(MechBayMechUnitElement slot)
@@ -48,7 +46,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (_failed || game?.Simulation == null || game.Combat != null || Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 0.3f;
             Slots.RemoveAll(s => s == null);
-            if (Overlays.Count > Slots.Count) Forget();
+            Badges.Forget();
             if (Slots.Count == 0) return;
             try
             {
@@ -57,26 +55,13 @@ namespace Mods.BattletechUCU.Coop.Patches
                 {
                     string guid = slot.MechDef?.GUID, holder = null;
                     if (guid != null && locks != null) locks.TryGetValue(guid, out holder);
-                    Show(slot, CoopRules.ShowsLock(holder, me) ? holder : null);
+                    var repair = Maintenance?.GetValue(slot) as GameObject;
+                    // A Mech under repair can't be checked out (UCU's TryLock): the game's own overlay stands.
+                    bool show = CoopRules.ShowsLock(holder, me) && repair != null && !repair.activeSelf;
+                    Badges.Show(slot, repair, Nickname?.GetValue(slot) as TMP_Text, show ? holder : null);
                 }
             }
             catch (Exception e) { _failed = true; Log.Error("ship locks turned off: the Mech Bay won't show who is editing a Mech", e); }
-        }
-
-        /// <summary>Slots the game destroyed (a new ship visit) take their overlays and labels with them.</summary>
-        static void Forget()
-        {
-            var gone = new List<MechBayMechUnitElement>();
-            foreach (var slot in Overlays.Keys) if (slot == null) gone.Add(slot);
-            foreach (var slot in gone)
-            {
-                if (Overlays[slot] != null) Tints.Remove(Overlays[slot]);
-                Overlays.Remove(slot);
-                Labels.Remove(slot);
-            }
-            var stale = new List<GameObject>();
-            foreach (var o in Tints.Keys) if (o == null) stale.Add(o);
-            foreach (var o in stale) Tints.Remove(o);
         }
 
         /// <summary>UCU's lock table as this game knows it (Mech GUID to holder id), and this player's own id in it.</summary>
@@ -99,10 +84,83 @@ namespace Mods.BattletechUCU.Coop.Patches
             return null;
         }
 
-        /// <summary>"P2 EDITING" across the slot's foot, in the slot's own name font (its mechNickname), outlined black.</summary>
-        static TMP_Text MakeLabel(MechBayMechUnitElement slot, GameObject overlay)
+        /// <summary>This player's id in UCU's campaign tables: the host's CMP11HostId, a guest's profile id.</summary>
+        internal static string MyId()
         {
-            var name = Nickname?.GetValue(slot) as TMP_Text;
+            CampaignSessionHost host = CampaignSessionHost.Active;
+            return host != null ? HostId?.GetValue(host, null) as string : CoopMenu.LocalId;
+        }
+    }
+
+    /// <summary>
+    /// "Checked out by another player" on a list entry, the game's way (MOD7-T81): a copy of one of the entry's own
+    /// overlays (the Mech Bay slot's repair clock, the Barracks slot's unavailable shade), its own text hidden, tinted in
+    /// the holder's colour over its shading (each part's first colour times the player's: dark stays dark), with
+    /// "P2 EDITING" across its foot in the entry's own name font, outlined black. One per entry, made on first need.
+    /// </summary>
+    internal sealed class LockBadge
+    {
+        readonly string _where, _what;
+        readonly Dictionary<Component, GameObject> _overlays = new Dictionary<Component, GameObject>();
+        readonly Dictionary<Component, TMP_Text> _labels = new Dictionary<Component, TMP_Text>();
+        readonly Dictionary<Component, List<KeyValuePair<UnityEngine.UI.Graphic, Color>>> _tints = new Dictionary<Component, List<KeyValuePair<UnityEngine.UI.Graphic, Color>>>();
+        bool _reported;
+
+        internal LockBadge(string where, string what) { _where = where; _what = what; }
+
+        /// <summary>Entries the game destroyed (a new screen) take their badges with them.</summary>
+        internal void Forget()
+        {
+            var gone = new List<Component>();
+            foreach (var entry in _overlays.Keys) if (entry == null) gone.Add(entry);
+            foreach (var entry in gone) { _overlays.Remove(entry); _labels.Remove(entry); _tints.Remove(entry); }
+        }
+
+        /// <summary>Shows the badge on this entry for the holder (null hides it). template: the entry's overlay to copy;
+        /// font: the entry's name text.</summary>
+        internal void Show(Component entry, GameObject template, TMP_Text font, string holder)
+        {
+            _overlays.TryGetValue(entry, out GameObject overlay);
+            if (holder == null || template == null)
+            {
+                if (overlay != null && overlay.activeSelf) overlay.SetActive(false);
+                return;
+            }
+            if (overlay == null)
+            {
+                overlay = UnityEngine.Object.Instantiate(template, template.transform.parent, false);
+                overlay.name = "SeamlessCoopLock";
+                overlay.transform.SetSiblingIndex(template.transform.GetSiblingIndex() + 1);
+                foreach (TMP_Text own in overlay.GetComponentsInChildren<TMP_Text>(true)) own.gameObject.SetActive(false); // the template's words
+                foreach (UnityEngine.UI.Graphic g in overlay.GetComponentsInChildren<UnityEngine.UI.Graphic>(true)) g.raycastTarget = false; // clicks reach the entry
+                var parts = new List<KeyValuePair<UnityEngine.UI.Graphic, Color>>();
+                foreach (UnityEngine.UI.Graphic part in overlay.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+                    if (!(part is TMP_Text)) parts.Add(new KeyValuePair<UnityEngine.UI.Graphic, Color>(part, part.color));
+                _overlays[entry] = overlay;
+                _tints[entry] = parts;
+                _labels[entry] = MakeLabel(font, overlay);
+                if (!_reported)
+                {
+                    _reported = true;
+                    Log.Info("ship locks: " + _where + " shows who is editing (" + _what + ", " + parts.Count + " parts, and a label)");
+                }
+            }
+            int seat = Seats.NumberOf(holder);
+            string text = CoopRules.LockText(seat, CoopMenu.NameOf(holder));
+            float[] rgb = CoopRules.Rgb(CoopMenu.ColourOf(holder, Math.Max(0, seat - 1)));
+            var colour = new Color(rgb[0], rgb[1], rgb[2], 1f);
+            foreach (var part in _tints[entry])
+                if (part.Key != null) part.Key.color = new Color(part.Value.r * colour.r, part.Value.g * colour.g, part.Value.b * colour.b, part.Value.a);
+            if (_labels.TryGetValue(entry, out TMP_Text label) && label != null)
+            {
+                if (label.text != text) label.SetText(text);
+                label.color = colour;
+            }
+            if (!overlay.activeSelf) overlay.SetActive(true);
+        }
+
+        static TMP_Text MakeLabel(TMP_Text name, GameObject overlay)
+        {
             var host = overlay.transform as RectTransform;
             if (name == null || host == null) return null;
             var go = new GameObject("SeamlessCoopLockLabel", typeof(RectTransform));
@@ -135,51 +193,6 @@ namespace Mods.BattletechUCU.Coop.Patches
                 label.outlineColor = new Color32(0, 0, 0, 255);
             }
             return label;
-        }
-
-        static void Show(MechBayMechUnitElement slot, string holder)
-        {
-            Overlays.TryGetValue(slot, out GameObject overlay);
-            var repair = Maintenance?.GetValue(slot) as GameObject;
-            if (holder == null || repair == null || repair.activeSelf) // a Mech under repair can't be checked out (UCU's TryLock)
-            {
-                if (overlay != null && overlay.activeSelf) overlay.SetActive(false);
-                return;
-            }
-            if (overlay == null)
-            {
-                overlay = UnityEngine.Object.Instantiate(repair, repair.transform.parent, false);
-                overlay.name = "SeamlessCoopLock";
-                overlay.transform.SetSiblingIndex(repair.transform.GetSiblingIndex() + 1);
-                Overlays[slot] = overlay;
-                Labels[slot] = MakeLabel(slot, overlay);
-                if (!_reported)
-                {
-                    _reported = true;
-                    Log.Info("ship locks: the Mech Bay shows who is editing a Mech (the repair overlay, " + overlay.GetComponentsInChildren<UnityEngine.UI.Graphic>(true).Length + " parts, and a label)");
-                }
-            }
-            int seat = Seats.NumberOf(holder);
-            string text = CoopRules.LockText(seat, CoopMenu.NameOf(holder));
-            float[] rgb = CoopRules.Rgb(CoopMenu.ColourOf(holder, Math.Max(0, seat - 1)));
-            var colour = new Color(rgb[0], rgb[1], rgb[2], 1f);
-            // The repair overlay takes the holder's colour over its own shading (each part's first colour times the
-            // player's: dark panels stay dark, the clock and frame take the hue); the label says who.
-            if (!Tints.TryGetValue(overlay, out var parts))
-            {
-                parts = new List<KeyValuePair<UnityEngine.UI.Graphic, Color>>();
-                foreach (UnityEngine.UI.Graphic part in overlay.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
-                    if (!(part is TMP_Text)) parts.Add(new KeyValuePair<UnityEngine.UI.Graphic, Color>(part, part.color));
-                Tints[overlay] = parts;
-            }
-            foreach (var part in parts)
-                if (part.Key != null) part.Key.color = new Color(part.Value.r * colour.r, part.Value.g * colour.g, part.Value.b * colour.b, part.Value.a);
-            if (Labels.TryGetValue(slot, out TMP_Text label) && label != null)
-            {
-                if (label.text != text) label.SetText(text);
-                label.color = colour;
-            }
-            if (!overlay.activeSelf) overlay.SetActive(true);
         }
     }
 

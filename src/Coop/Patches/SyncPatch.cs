@@ -101,7 +101,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         internal static bool Receive(string payload)
         {
             if (payload == null || !payload.StartsWith(CoopRules.SyncPrefix, StringComparison.Ordinal)) return false;
-            if (KillOnHit.Receive(payload) || RestockAmmo.Receive(payload) || PlayerIntents.Receive(payload) || WaitingRoom.ReceiveJoining(payload)) return true;
+            if (KillOnHit.Receive(payload) || RestockAmmo.Receive(payload) || PlayerIntents.Receive(payload) || WaitingRoom.ReceiveJoining(payload) || PilotLocks.Receive(payload)) return true;
             Dictionary<string, int> colours = CoopRules.DecodeColours(payload);
             if (colours != null)
             {

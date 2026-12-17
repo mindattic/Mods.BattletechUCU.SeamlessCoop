@@ -115,6 +115,11 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (HostBeforeRestartedContractPatch.HostSessionIn(UnityGameInstance.BattleTechGame)) return true;
                 _sim = __instance; _contract = contract; _since = UnityEngine.Time.unscaledTime;
                 Log.Info("contract start held until the host's session is in, so the battle is co-op and friends can join it");
+                // The loading screen meanwhile (owner, 2026-12-17, MOD7-T103), as the launch itself shows it: the ship isn't
+                // left clickable with nothing happening. It closes only when every condition on it holds, so once released
+                // the contract's own condition (the level loaded, added by StartContract in the same frame) keeps it up.
+                try { BattleTech.UI.LoadingCurtain.ShowUntil(() => _contract == null); }
+                catch (Exception e) { Log.Error("could not show the loading screen while the contract start is held", e); }
                 return false;
             }
             catch (Exception e)

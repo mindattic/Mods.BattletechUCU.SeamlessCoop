@@ -89,6 +89,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                 ClearMarks();
                 _aimActor = null;
                 Selection = null;
+                ForgetTints();
+                PortraitNames.Forget();
                 return;
             }
             bool hosting = CampaignSessionHost.Active != null;
@@ -467,6 +469,16 @@ namespace Mods.BattletechUCU.Coop.Patches
         static readonly Dictionary<BTDecal, Material> Tinted = new Dictionary<BTDecal, Material>(); // decal -> our material
         static int _tintColour = -1;
         static CombatMovementReticle _tintedReticle;
+
+        /// <summary>Out of a co-op battle: the tinted materials go, and the battle's reticle and meshes aren't held into the
+        /// next session (they were, until the next battle's reticle differed).</summary>
+        static void ForgetTints()
+        {
+            if (_tintedReticle == null && Tinted.Count == 0 && TintedMeshes.Count == 0) return;
+            foreach (Material old in Tinted.Values) if (old != null) UnityEngine.Object.Destroy(old);
+            foreach (Material old in TintedMeshes.Values) if (old != null) UnityEngine.Object.Destroy(old);
+            Tinted.Clear(); TintedMeshes.Clear(); _tintedReticle = null; _tintColour = -1;
+        }
         static bool _tintFailed;
         static bool _reported;
         static readonly Dictionary<MeshRenderer, Material> TintedMeshes = new Dictionary<MeshRenderer, Material>();

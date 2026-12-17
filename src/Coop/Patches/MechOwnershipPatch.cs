@@ -112,6 +112,13 @@ namespace Mods.BattletechUCU.Coop.Patches
         static readonly FieldInfo FrameField = AccessTools.Field(typeof(CombatHUDPortrait), "Frame");
         static bool _failed;
 
+        /// <summary>Out of a co-op battle: the labels of its portraits (and through them its actors) aren't held into the
+        /// next session; the portraits and labels themselves went with the battle's UI.</summary>
+        internal static void Forget()
+        {
+            if (Labels.Count > 0) Labels.Clear();
+        }
+
         internal static void Show(CombatHUDPortrait portrait)
         {
             if (_failed || portrait == null) return;

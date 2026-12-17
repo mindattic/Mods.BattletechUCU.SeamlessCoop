@@ -62,7 +62,8 @@
        Mods\<ModName>.<UCU release>. tools\deploy.ps1 removes every other folder of the mod, deletes Mods\<ModName> and
        extracts the zip there (keeping modstate.json and imported\). -->
   <Target Name="Deploy" DependsOnTargets="Build">
-    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\deploy.ps1&quot; -NoBuild -GameDir &quot;$(GameDir)&quot;" />
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\deploy.ps1&quot; -NoBuild -GameDir &quot;$(GameDir)&quot; -Game3Dir &quot;$(Game3Dir)&quot;" Condition="'$(Game3Dir)' != ''" />
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\deploy.ps1&quot; -NoBuild -GameDir &quot;$(GameDir)&quot;" Condition="'$(Game3Dir)' == ''" />
   </Target>
   <ItemGroup>
     <!-- Steamworks.NET, the game's own copy: the waiting room reads the host's Steam lobby (WaitingRoom.cs). -->

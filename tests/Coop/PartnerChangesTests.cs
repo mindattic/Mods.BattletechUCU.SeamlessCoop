@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Mods.BattletechUCU.Coop;
 using Mods.BattletechUCU.Shared;
@@ -46,14 +47,50 @@ public class PartnerChangesTests
     [Test]
     public void NoChangeNoLines() => Assert.That(CoopRules.DescribeChanges(State(), State(), "Gun"), Is.Empty);
 
-    [TestCase(true, 1, -1, "Gun")]   // host: the guest just asked: it was them
-    [TestCase(true, 9, -1, null)]    // host: no recent request: the host did it (not told to themselves)
-    [TestCase(true, -1, -1, null)]
-    [TestCase(false, -1, 1, null)]   // guest: they just asked: it was them
-    [TestCase(false, -1, 9, "Gun")]  // guest: otherwise the host did it
-    [TestCase(false, -1, -1, "Gun")]
-    public void WhoChangedIt(bool isHost, double partner, double own, string expected) =>
-        Assert.That(CoopRules.ChangedBy(isHost, partner, own, "Gun"), Is.EqualTo(expected));
+    static KeyValuePair<string, string> By(string id, string name) => new KeyValuePair<string, string>(id, name);
+
+    [Test]
+    public void HostCreditsTheGuestWhoseRequestItHandled()
+    {
+        // Host "H": a change inside P3's request is P3's, even with P2 asking just before.
+        Assert.That(CoopRules.ChangedBy(new[] { By("p3", "Medusa") }, "H", null), Is.EqualTo("Medusa"));
+        // Any other change is the host's own: not told to themselves.
+        Assert.That(CoopRules.ChangedBy(null, "H", null), Is.Null);
+        Assert.That(CoopRules.ChangedBy(new KeyValuePair<string, string>[0], "H", null), Is.Null);
+    }
+
+    [Test]
+    public void GuestCreditsWhomTheHostNamed()
+    {
+        // Three players: host "Boss", P2 "Gun" (this game, id g2), P3 "Medusa" (p3).
+        Assert.That(CoopRules.ChangedBy(new[] { By("p3", "Medusa") }, "g2", null), Is.EqualTo("Medusa"), "P3's change is P3's, not the host's");
+        Assert.That(CoopRules.ChangedBy(new[] { By("g2", "Gun") }, "g2", null), Is.Null, "your own change isn't announced");
+        Assert.That(CoopRules.ChangedBy(new KeyValuePair<string, string>[0], "g2", CoopRules.GuestFallback(-1, "Boss")), Is.EqualTo("Boss"), "no credit: the host did it");
+        Assert.That(CoopRules.ChangedBy(new[] { By("g2", "Gun"), By("p3", "Medusa"), By("p3", "Medusa"), By("p4", "Glitch") }, "g2", null),
+            Is.EqualTo("Medusa and Glitch"), "several players in one snapshot, yourself left out");
+        Assert.That(CoopRules.ChangedBy(new[] { By("p3", "") }, "g2", null), Is.EqualTo("p3"), "no name: the id");
+    }
+
+    [TestCase(-1, "Boss", "Boss")]
+    [TestCase(9, "Boss", "Boss")]
+    [TestCase(1, "Boss", null)]   // an older host sends no credits: your own fresh request made it
+    [TestCase(-1, null, "The host")]
+    public void GuestFallsBackToTheHost(double sinceOwn, string hostName, string expected) =>
+        Assert.That(CoopRules.GuestFallback(sinceOwn, hostName), Is.EqualTo(expected));
+
+    [Test]
+    public void ChangedByRoundTrips()
+    {
+        string payload = CoopRules.EncodeChangedBy("id|1", "Gun|Green Eyes");
+        Assert.That(payload, Does.StartWith(CoopRules.SyncPrefix + "by|v1|"));
+        Assert.That(payload.Split('|').Length, Is.EqualTo(5), "'|' in a part is escaped");
+        Assert.That(CoopRules.DecodeChangedBy(payload, out string id, out string name), Is.True);
+        Assert.That(id, Is.EqualTo("id|1"));
+        Assert.That(name, Is.EqualTo("Gun|Green Eyes"));
+        Assert.That(CoopRules.DecodeChangedBy(CoopRules.SyncPrefix + "where|v1|a|b", out _, out _), Is.False);
+        Assert.That(CoopRules.DecodeChangedBy(CoopRules.SyncPrefix + "by|v1|a", out _, out _), Is.False);
+        Assert.That(CoopRules.DecodeChangedBy(null, out _, out _), Is.False);
+    }
 
     [TestCase(true, true)]
     [TestCase(false, true)]

@@ -226,7 +226,21 @@ namespace Mods.BattletechUCU.Coop
         {
             if (slotOwners == null) throw new ArgumentNullException(nameof(slotOwners));
             var unready = new List<string>();
-            if (seats == null || seats.Skip(1).All(string.IsNullOrEmpty)) return unready;
+            if (seats == null) return unready;
+            if (seats.Skip(1).All(string.IsNullOrEmpty))
+            {
+                // Nobody connected (the last guest dropped on the lance screen): a slot still naming them goes back to the
+                // host. UCU drops a leaver from its ready list but not from slotOwners, so DEPLOY waited for them for good
+                // ("Waiting for <guest>", owner, 2026-12-17, MOD7-T103). Slots already the host's are left as they are.
+                for (int slot = 0; slot < slotOwners.Count; slot++)
+                {
+                    if (string.IsNullOrEmpty(slotOwners[slot])) continue;
+                    unready.Add(slotOwners[slot]);
+                    unready.Add("");
+                    slotOwners[slot] = "";
+                }
+                return unready;
+            }
             int slotCount = Math.Max(MinLanceSlots, setupSlotCount);
             Func<SlotOwner, bool> present = s => (int)s >= 1 && (int)s <= seats.Length && !string.IsNullOrEmpty(seats[(int)s - 1]);
             for (int slot = 0; slot < slotCount; slot++)
@@ -299,17 +313,6 @@ namespace Mods.BattletechUCU.Coop
         {
             if (string.IsNullOrEmpty(playerId) || banned || string.Equals(playerId, hostId, StringComparison.Ordinal)) return false;
             return alreadyInBattle || connectedGuests < LanceSplit.MaxPlayers - 1;
-        }
-
-        /// <summary>Solo test: which pretend player (1 or 2) a Mech at this position in your team belongs to; 0 = not yours.</summary>
-        public static int PretendPlayerOf(int teamIndex) =>
-            teamIndex < 0 ? 0 : (int)LanceSplit.OwnerOf(teamIndex, slotHasMech: true, guestConnected: true);
-
-        /// <summary>Solo test: the pretend player (1 or 2) of a Mech, after any hand-overs; 0 = not yours.</summary>
-        public static int PretendPlayerOf(int teamIndex, IDictionary<int, int> handedOver)
-        {
-            if (teamIndex < 0) return 0;
-            return handedOver != null && handedOver.TryGetValue(teamIndex, out int p) ? p : PretendPlayerOf(teamIndex);
         }
 
         /// <summary>An "off" value of a launch option such as skip-intro=0 (UCU's own words: 0, false, off).</summary>
@@ -1150,8 +1153,9 @@ namespace Mods.BattletechUCU.Coop
         public static bool ShouldSendAim(float metresMoved, float degreesTurned, float secondsSinceSent) =>
             secondsSinceSent >= 5f || (secondsSinceSent >= 0.15f && (metresMoved >= 0.5f || Math.Abs(degreesTurned) >= 10f));
 
-        /// <summary>The connected guests to put on UCU's ready list (MOD7-T12, owner 2026-12-12: nobody waits on a
-        /// click): every one not on it yet, when GuestsAlwaysReady is on. Empty ids are skipped.</summary>
+        /// <summary>The connected guests to put on UCU's ready list when GuestsAlwaysReady is on (MOD7-T12): every one not
+        /// on it yet; empty ids are skipped. Off, the default (owner, 2026-12-12), adds nobody: UCU's own ready check, each
+        /// friend with a slot clicks READY and the host's button becomes DEPLOY.</summary>
         public static List<string> ReadyToAdd(ICollection<string> ready, IList<string> clientIds, bool alwaysReady)
         {
             var add = new List<string>();
@@ -1174,20 +1178,6 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>AutoAcceptJoins: a join request from a friend is let in unless that player is banned.</summary>
         public static bool ShouldAutoAccept(bool enabled, string playerId, bool banned) =>
             enabled && !string.IsNullOrEmpty(playerId) && !banned;
-
-        /// <summary>
-        /// Clicking a Mech in battle (the popup menu's ASSIGN MECHS): the next seated player's seat (1-4) after the Mech's
-        /// planned seat, so the plan changes and BattleSeats hands the Mech over. Players with no seat (0) are spectators
-        /// and are never chosen. 0 if no other seat is filled.
-        /// </summary>
-        public static int NextSeat(int plannedSeat, IEnumerable<int> filledSeats)
-        {
-            List<int> seats = (filledSeats ?? Enumerable.Empty<int>()).Where(s => s >= 1 && s <= LanceSplit.MaxPlayers).Distinct().OrderBy(s => s).ToList();
-            if (!seats.Contains(1)) seats.Insert(0, 1); // the host always has seat 1
-            int i = seats.IndexOf(plannedSeat);
-            int next = seats[(i + 1) % seats.Count];
-            return next == plannedSeat ? 0 : next;
-        }
 
         /// <summary>
         /// HostedBattlesAreCoop: a contract launched while hosting with nobody connected starts as a co-op battle (so a
@@ -1301,15 +1291,6 @@ namespace Mods.BattletechUCU.Coop
             return plan;
         }
 
-        /// <summary>The popup's click on a planned Mech: the next seat that's here (1, 2, ... then 1 again).</summary>
-        public static SlotOwner NextSeat(SlotOwner current, ICollection<int> seatsHere)
-        {
-            var here = (seatsHere ?? new int[0]).Where(s => s >= 1 && s <= LanceSplit.MaxPlayers).Distinct().OrderBy(s => s).ToList();
-            if (!here.Contains(1)) here.Insert(0, 1);
-            int next = here.FirstOrDefault(s => s > (int)current);
-            return LanceSplit.Seat(next == 0 ? here[0] : next);
-        }
-
         /// <summary>The plan as text: "Player 1 Mechs 1-2, Player 2 3-4, Player 3 none, Player 4 none".</summary>
         public static string PlanText() =>
             string.Join(", ", Enumerable.Range(1, LanceSplit.MaxPlayers).Select(p => "Player " + p + (p == 1 ? " Mechs " : " ") + SlotsText(LanceSplit.Seat(p))).ToArray());
@@ -1400,15 +1381,47 @@ namespace Mods.BattletechUCU.Coop
             string.Join(", ", items.Take(4).ToArray()) + (items.Count > 4 ? " and " + (items.Count - 4) + " more" : "");
 
         /// <summary>
-        /// Who made the change the watcher just saw. Host: the guest, if one of their requests was handled in the last
-        /// few seconds; otherwise the host (not announced to themselves). Guest: the host, unless the guest's own
-        /// request was sent in the last few seconds. Null = it was you: say nothing.
+        /// Who made the change the watcher just saw, from the credits for it: (player id, name) of whoever's request made
+        /// it (MOD7-T103). Host: a change made while handling a guest's request has that guest's credit; any other change
+        /// is the host's own (no credits, fallback null). Guest: the credits the host sent since the last change seen;
+        /// none = the host made it (fallback = the host's name). Credits for yourself are dropped; null = it was you
+        /// (or nobody to name): say nothing. Several players in one look are named together ("Gun and Medusa").
         /// </summary>
-        public static string ChangedBy(bool isHost, double secondsSincePartnerRequest, double secondsSinceOwnRequest, string partnerName)
+        public static string ChangedBy(IEnumerable<KeyValuePair<string, string>> credits, string myId, string fallback)
         {
-            const double window = 5;
-            if (isHost) return secondsSincePartnerRequest >= 0 && secondsSincePartnerRequest < window ? partnerName ?? "Your partner" : null;
-            return secondsSinceOwnRequest >= 0 && secondsSinceOwnRequest < window ? null : partnerName ?? "The host";
+            var list = (credits ?? Enumerable.Empty<KeyValuePair<string, string>>()).ToList();
+            if (list.Count == 0) return string.IsNullOrEmpty(fallback) ? null : fallback;
+            string[] names = list.Where(c => !string.Equals(c.Key ?? "", myId ?? "", StringComparison.Ordinal))
+                .Select(c => string.IsNullOrEmpty(c.Value) ? (string.IsNullOrEmpty(c.Key) ? "Another player" : c.Key) : c.Value)
+                .Distinct(StringComparer.Ordinal).ToArray();
+            return names.Length == 0 ? null : string.Join(" and ", names);
+        }
+
+        /// <summary>
+        /// Guest: who a change came from when the host sent no credit for it: the host, unless this game sent a request
+        /// in the last few seconds (a host on an older build sends no credits: the change is taken to be yours). Null = say nothing.
+        /// </summary>
+        public static string GuestFallback(double secondsSinceOwnRequest, string hostName) =>
+            secondsSinceOwnRequest >= 0 && secondsSinceOwnRequest < 5 ? null : (string.IsNullOrEmpty(hostName) ? "The host" : hostName);
+
+        /// <summary>Guest: how long a credit from the host waits for the change it names to show in a snapshot.</summary>
+        public const double ChangeCreditSeconds = 10;
+
+        /// <summary>Host, to every guest, after a guest's request changed the company: ccoop|by|v1|playerId|name (both escaped).</summary>
+        public static string EncodeChangedBy(string playerId, string name) =>
+            SyncPrefix + "by|v1|" + Uri.EscapeDataString(playerId ?? "") + "|" + Uri.EscapeDataString(name ?? "");
+
+        /// <summary>(player id, name) from EncodeChangedBy; false if it isn't one.</summary>
+        public static bool DecodeChangedBy(string payload, out string playerId, out string name)
+        {
+            playerId = name = null;
+            const string head = SyncPrefix + "by|v1|";
+            if (payload == null || !payload.StartsWith(head, StringComparison.Ordinal)) return false;
+            string[] f = payload.Substring(head.Length).Split('|');
+            if (f.Length != 2) return false;
+            try { playerId = Uri.UnescapeDataString(f[0]); name = Uri.UnescapeDataString(f[1]); }
+            catch { return false; }
+            return playerId.Length > 0 || name.Length > 0;
         }
 
         /// <summary>The host went to the main menu with the team connected: "ccoop|status|v1|menu".</summary>
@@ -1668,6 +1681,16 @@ namespace Mods.BattletechUCU.Coop
         /// Which shown answer a pick marks (MOD7-T87): the answer with the pick's words, else the one at its index (a
         /// screen may word it slightly differently); -1 when neither is shown. labels: the answers shown now, in order.
         /// </summary>
+        /// <summary>Whether a pick belongs to the answers shown now (MOD7-T103): one with words only when an answer with
+        /// those words is shown. A pick that arrived after its question had moved on here was stamped with the next question
+        /// and marked whatever answer sat at its index; now it waits for its words, and goes if they never show.</summary>
+        public static bool PickFitsShown(IList<string> labels, string label)
+        {
+            if (labels == null || labels.Count == 0) return false;
+            string want = PlainAnswer(label);
+            return want.Length == 0 || labels.Any(l => PlainAnswer(l) == want);
+        }
+
         public static int PickedAnswer(IList<string> labels, int index, string label)
         {
             if (labels == null || index < 0) return -1;

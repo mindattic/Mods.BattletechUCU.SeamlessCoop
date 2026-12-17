@@ -67,4 +67,17 @@ public class ApplySplitTests
         Assert.That(CoopRules.ApplySplit(owners, 4, (string)null), Is.Empty);
         Assert.That(owners, Is.EqualTo(new[] { "x" }));
     }
+
+    /// <summary>The last guest dropped on the lance screen: their slots go back to the host, or UCU's DEPLOY waits for
+    /// them for good (it drops a leaver from the ready list, not from slotOwners). MOD7-T103.</summary>
+    [Test]
+    public void TheLastGuestsSlotsGoBackToTheHostWhenNobodyIsLeft()
+    {
+        var owners = new List<string> { "", "", "G", "G" };
+        List<string> unready = CoopRules.ApplySplit(owners, 4, new string[] { "", null, null, null });
+        Assert.That(owners, Is.EqualTo(new[] { "", "", "", "" }));
+        Assert.That(unready, Does.Contain("G"));
+        var hostOnly = new List<string> { "", "" };
+        Assert.That(CoopRules.ApplySplit(hostOnly, 4, new string[] { "", null }), Is.Empty, "already the host's: nothing changes");
+    }
 }

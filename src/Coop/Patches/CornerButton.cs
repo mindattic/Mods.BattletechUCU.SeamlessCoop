@@ -35,7 +35,12 @@ namespace Mods.BattletechUCU.Coop.Patches
         Image _ourIcon;
         float _nextScan;
         bool _shownOpen;
-        bool _copyFailed;          // copying failed once: the drawn button for the rest of the session
+        // A failed copy (often one frame of a scene being torn down) is tried again 10 s later; after 3 failures the drawn
+        // button stays for the session (owner, 2026-12-17, MOD7-T103: one error used to give up on the game's look for good).
+        int _copyFailures;
+        float _copyRetryAt;
+        const int CopyTries = 3;
+        bool CopyOnHold => _copyFailures >= CopyTries || Time.unscaledTime < _copyRetryAt;
         Rect _drawnArea;           // where the drawn button goes when there is no copy
         readonly List<CoopRules.Box> _obstacles = new List<CoopRules.Box>(); // solid panels on the row's line (ship: FUNDS)
 
@@ -95,9 +100,11 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
             catch (Exception e)
             {
-                Log.Error("the corner button could not copy the game's: drawing its own instead", e);
                 Drop();
-                _copyFailed = true; // stay on the drawn one for this session (no copy, no error, every frame)
+                _copyFailures++;
+                _copyRetryAt = Time.unscaledTime + 10f;
+                Log.Error("the corner button could not copy the game's: drawing its own instead" +
+                          (_copyFailures >= CopyTries ? " for this session" : ", trying again in 10 s (" + _copyFailures + " of " + CopyTries + ")"), e);
             }
         }
 
@@ -127,7 +134,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             // it holds the profile panel: the button is drawn left of that instead (a copy would be a second profile shield).
             GameInstance game = UnityGameInstance.BattleTechGame;
             bool gameCorner = game != null && (game.Combat != null || game.Simulation != null);
-            if (row.Count == 0 || !gameCorner || _copyFailed)
+            if (row.Count == 0 || !gameCorner || CopyOnHold)
             {
                 Drop();
                 CoopRules.Box d = row.Count == 0 ? CoopRules.CornerFallback(Screen.width, Screen.height) : CoopRules.LeftOfPanel(row[0], Screen.height);

@@ -244,12 +244,35 @@ public class PatchTargetTests
         Assert.That(pump.Body.Instructions.Any(i => i.Operand is FieldReference f && f.Name == "returnPending" && i.OpCode == OpCodes.Stfld), Is.True, "and sends UCU's return");
     }
 
+    /// <summary>Patches whose targets can't be read from literal strings (TargetMethods(), or a TargetMethod on a type
+    /// reached by name): the UCU type and the methods each patches, checked by hand here. Each must exist (overloads are
+    /// picked in the patch itself).</summary>
+    static readonly Dictionary<string, (string type, string[] methods)> ByHand = new Dictionary<string, (string, string[])>
+    {
+        ["CrewChatCameraPatch"] = ("BattleTech.SimGameCameraController", new[] { "TransitionCamera" }),
+        ["CrewChatViewPatch"] = ("BattleTech.SimGameConversationManager", new[] { "StartConversation" }),
+        ["PilotEditPatch"] = ("BattleTech.UI.SGBarracksMWDetailPanel", new[] { "OnPilotConfirmAccepted", "OnDismissPiot", "CustomizePilot" }),
+        ["MechBayLockRowPatch"] = ("BattleTech.UI.MechBayMechUnitElement", new[] { "SetData" }),
+        ["StoryVideoStartPatch"] = ("BattleTech.SimGameState", new[] { "PlayVideo", "PlayStoryVideo" }),
+        ["JoinerSkipsEndedStoryPatch"] = ("BattleTech.Network.Server.CampaignStoryMirror", new[] { "SendCurrent" }),
+    };
+
     [Test]
     public void EveryPatchTargetExistsOnce()
     {
         var problems = new List<string>();
         foreach (var (patch, type, method) in Patches())
         {
+            if (type == null && ByHand.TryGetValue(patch.Name, out var hand))
+            {
+                TypeDefinition t = Game.GetType(hand.type);
+                if (t == null) { problems.Add(patch.Name + ": " + hand.type + " not in UCU"); continue; }
+                foreach (string m in hand.methods)
+                    if (!t.Methods.Any(x => x.Name == m)) problems.Add(patch.Name + ": " + t.Name + "." + m + " not in UCU");
+                if (patch.Name == "PilotEditPatch" && Game.GetType("BattleTech.UI.SGBarracksAdvancementPanel")?.Methods.Any(x => x.Name == "OnValueClick") != true)
+                    problems.Add(patch.Name + ": SGBarracksAdvancementPanel.OnValueClick not in UCU");
+                continue;
+            }
             if (type == null) { problems.Add(patch.Name + ": target type not in UCU"); continue; }
             int n = Targets(patch, type, method).Count;
             if (n != 1) problems.Add(patch.Name + ": " + type.Name + "." + method + " has " + n + " overloads in UCU (expected 1)");
@@ -280,6 +303,10 @@ public class PatchTargetTests
                         if (target.IsStatic) problems.Add(where + ": target is static");
                         else if (Plain(p.ParameterType) != type.FullName && Plain(p.ParameterType) != "System.Object") problems.Add(where + ": is " + Plain(p.ParameterType) + ", target is " + type.FullName);
                     }
+                    else if (p.Name == "__state" || p.Name == "__originalMethod" || p.Name == "__exception")
+                    {
+                        // Harmony's own: not the target's
+                    }
                     else if (p.Name == "__result")
                     {
                         if (Plain(p.ParameterType) != target.ReturnType.FullName) problems.Add(where + ": is " + Plain(p.ParameterType) + ", target returns " + target.ReturnType.FullName);
@@ -297,44 +324,250 @@ public class PatchTargetTests
         Assert.That(checkedParams >= 10, Is.True, "only " + checkedParams + " parameters checked");
     }
 
-    /// <summary>Private UCU fields read through AccessTools.FieldRefAccess&lt;T, F&gt;("name") and methods through AccessTools.Method(typeof(T), "name").</summary>
+    /// <summary>Private UCU members the mod reaches by name (MOD7-T103): AccessTools.FieldRefAccess&lt;T, F&gt;("name"), and
+    /// AccessTools.Field / Property / PropertyGetter / PropertySetter / Method (and their Declared* forms) whose type is typeof(T),
+    /// AccessTools.TypeByName("Full.Name"), or a static Type field set from one of those (static readonly Type Mirror = ...), including
+    /// Method's Type[] overloads. Each argument is found by walking the IL stack back from the call. Skipped, not reported: a type known
+    /// only at runtime (x.GetType(), a local), a type outside UCU's game assemblies (Unity, Steamworks, ModTek), the mod's own types,
+    /// and a TypeByName type this UCU doesn't have (a guarded `Mirror == null ? null : ...` lookup is checked whenever the type is there).</summary>
     [Test]
     public void EveryPrivateFieldAndMethodLookedUpByNameExists()
     {
-        var problems = new List<string>();
-        int found = 0;
-        foreach (MethodDefinition m in Mod.Types.SelectMany(AllTypes).SelectMany(t => t.Methods).Where(m => m.HasBody))
+        NameLookupScan scan = ScanNameLookups(Mod, Game, Path.GetDirectoryName(GameFiles.GameDll));
+        Assert.That(scan.Problems, Is.Empty);
+        Assert.That(scan.Checked >= 50, Is.True, "only " + scan.Checked + " of " + scan.Found + " name lookups checked; the IL scan may be broken");
+    }
+
+    internal sealed class NameLookupScan
+    {
+        public int Found, Checked;
+        public readonly List<string> Problems = new List<string>(), Skipped = new List<string>(), Ok = new List<string>();
+    }
+
+    static readonly string[] LookupCalls = { "Field", "DeclaredField", "Property", "DeclaredProperty", "PropertyGetter", "DeclaredPropertyGetter",
+        "PropertySetter", "DeclaredPropertySetter", "Method", "DeclaredMethod" };
+
+    /// <summary>Every by-name lookup in the mod, checked against UCU's Assembly-CSharp (and, for TypeByName, its other BattleTech*.dll).</summary>
+    internal static NameLookupScan ScanNameLookups(ModuleDefinition mod, ModuleDefinition game, string managedDir)
+    {
+        var scan = new NameLookupScan();
+        var others = new List<ModuleDefinition>();
+        foreach (string dll in Directory.GetFiles(managedDir, "BattleTech*.dll"))
+            try { others.Add(ModuleDefinition.ReadModule(dll, new ReaderParameters { AssemblyResolver = game.AssemblyResolver })); } catch (BadImageFormatException) { }
+        var methods = mod.Types.SelectMany(AllTypes).SelectMany(t => t.Methods).Where(m => m.HasBody).ToList();
+
+        // Static Type fields set once from typeof(T) or TypeByName("X").
+        var statics = new Dictionary<string, object>();
+        var ambiguous = new HashSet<string>();
+        foreach (MethodDefinition m in methods)
+        {
+            var ins = m.Body.Instructions;
+            for (int i = 0; i < ins.Count; i++)
+            {
+                if (ins[i].OpCode != OpCodes.Stsfld || !(ins[i].Operand is FieldReference f) || f.FieldType.FullName != "System.Type") continue;
+                int[] s = ArgStarts(ins, i, 1);
+                object t = s == null ? null : TypeArg(ins, s[0], i - 1, null);
+                string key = f.DeclaringType.FullName + "::" + f.Name;
+                if (t == null || (statics.TryGetValue(key, out object had) && TypeKey(had) != TypeKey(t))) ambiguous.Add(key);
+                else statics[key] = t;
+            }
+        }
+        foreach (string key in ambiguous) statics.Remove(key);
+
+        foreach (MethodDefinition m in methods)
         {
             var ins = m.Body.Instructions;
             for (int i = 0; i < ins.Count; i++)
             {
                 if (ins[i].OpCode != OpCodes.Call || !(ins[i].Operand is MethodReference called) || called.DeclaringType.Name != "AccessTools") continue;
-                if (called.Name == "FieldRefAccess" && called is GenericInstanceMethod g && i > 0 && ins[i - 1].Operand is string field)
+                string where = m.DeclaringType.Name + "." + m.Name + ": ";
+                if (called.Name == "FieldRefAccess" && called is GenericInstanceMethod g && g.GenericArguments.Count == 2 && called.Parameters.Count == 1)
                 {
-                    found++;
-                    TypeDefinition owner = Game.GetType(g.GenericArguments[0].FullName);
-                    FieldDefinition f = owner?.Fields.SingleOrDefault(x => x.Name == field);
-                    if (f == null) problems.Add(m.DeclaringType.Name + ": field " + g.GenericArguments[0].Name + "." + field + " not in UCU");
-                    else if (f.FieldType.FullName != g.GenericArguments[1].FullName) problems.Add(m.DeclaringType.Name + ": field " + field + " is " + f.FieldType.FullName + ", mod expects " + g.GenericArguments[1].FullName);
+                    if (ins[i - 1].OpCode != OpCodes.Ldstr) continue;
+                    string field = (string)ins[i - 1].Operand;
+                    string what = "FieldRefAccess<" + g.GenericArguments[0].Name + ">(\"" + field + "\")";
+                    scan.Found++;
+                    TypeDefinition owner = LookupType(g.GenericArguments[0], mod, game, others, out string skip);
+                    if (owner == null) { (skip == null ? scan.Problems : scan.Skipped).Add(where + what + ": " + (skip ?? "type not in UCU")); continue; }
+                    scan.Checked++;
+                    FieldDefinition fd = owner.Fields.SingleOrDefault(x => x.Name == field);
+                    if (fd == null) scan.Problems.Add(where + what + ": field not in UCU");
+                    else if (fd.FieldType.FullName != g.GenericArguments[1].FullName) scan.Problems.Add(where + what + ": is " + fd.FieldType.FullName + ", mod expects " + g.GenericArguments[1].FullName);
+                    else scan.Ok.Add(where + what);
+                    continue;
                 }
-                else if (called.Name == "Method" && Back<string>(ins, i, 4) is string method && Back<TypeReference>(ins, i, 6) is TypeReference tr
-                         && Mod.GetType(tr.FullName) == null) // the mod's own methods (a transpiler's call to PlayerIntents.DrawDots) aren't UCU's
+                if (!LookupCalls.Contains(called.Name) || called.Parameters.Count < 2
+                    || called.Parameters[0].ParameterType.FullName != "System.Type" || called.Parameters[1].ParameterType.FullName != "System.String") continue;
+                int[] a = ArgStarts(ins, i, called.Parameters.Count);
+                if (a == null) { scan.Skipped.Add(where + called.Name + ": arguments not followed in the IL"); continue; }
+                int nameEnd = a.Length > 2 ? a[2] - 1 : i - 1;
+                if (a[1] != nameEnd || ins[a[1]].OpCode != OpCodes.Ldstr) continue; // a name computed at runtime
+                string name = (string)ins[a[1]].Operand;
+                scan.Found++;
+                object type = TypeArg(ins, a[0], a[1] - 1, statics);
+                string desc = where + called.Name + "(" + (type == null ? "<runtime type>" : TypeKey(type)) + ", \"" + name + "\")";
+                if (type == null) { scan.Skipped.Add(desc); continue; }
+                TypeDefinition def = LookupType(type, mod, game, others, out string why);
+                if (def == null) { (why == null ? scan.Problems : scan.Skipped).Add(desc + ": " + (why ?? "type not in UCU")); continue; }
+
+                bool declaredOnly = called.Name.StartsWith("Declared");
+                string kind = declaredOnly ? called.Name.Substring("Declared".Length) : called.Name;
+                var chain = SelfAndBases(def, declaredOnly).ToList();
+                bool wholeChain = declaredOnly || chain[chain.Count - 1].BaseType == null;
+                bool ok;
+                string expected = "";
+                if (kind == "Field") ok = chain.Any(t => t.Fields.Any(f => f.Name == name));
+                else if (kind.StartsWith("Property"))
+                    ok = chain.Any(t => t.Properties.Any(p => p.Name == name && (kind == "Property" || (kind == "PropertyGetter" ? p.GetMethod != null : p.SetMethod != null)))
+                        || chain.Any(t => t.Methods.Any(x => kind != "PropertySetter" && x.Name == "get_" + name || kind != "PropertyGetter" && x.Name == "set_" + name)));
+                else
                 {
-                    found++;
-                    TypeDefinition owner = Game.GetType(tr.FullName);
-                    if (owner == null || owner.Methods.Count(x => x.Name == method) != 1) problems.Add(m.DeclaringType.Name + ": method " + tr.Name + "." + method + " not found once in UCU");
+                    List<string> args = null;
+                    bool known = true;
+                    if (a.Length > 2) args = TypeArrayArg(ins, a[2], (a.Length > 3 ? a[3] : i) - 1, statics, out known);
+                    if (!known) { ok = chain.Any(t => t.Methods.Any(x => x.Name == name)); expected = " (any overload: parameter types not read)"; }
+                    else if (args == null)
+                    {
+                        // No parameter types: HarmonyX takes the first type up the chain with that name, and throws if it has several.
+                        TypeDefinition first = chain.FirstOrDefault(t => t.Methods.Any(x => x.Name == name));
+                        ok = first != null && first.Methods.Count(x => x.Name == name) == 1;
+                        expected = " (once)";
+                    }
+                    else
+                    {
+                        ok = chain.Any(t => t.Methods.Any(x => x.Name == name && x.Parameters.Count == args.Count
+                            && x.Parameters.Select(p => Plain(p.ParameterType)).SequenceEqual(args)));
+                        expected = "(" + string.Join(", ", args) + ")";
+                    }
                 }
+                if (ok) { scan.Checked++; scan.Ok.Add(desc + expected); }
+                else if (!wholeChain) scan.Skipped.Add(desc + ": a base type could not be read");
+                else { scan.Checked++; scan.Problems.Add(desc + expected + ": not in UCU"); }
             }
         }
-        Assert.That(problems, Is.Empty);
-        Assert.That(found >= 5, Is.True, "only " + found + " name lookups found; the IL scan may be broken");
+        return scan;
     }
 
-    /// <summary>The nearest ldstr/ldtoken operand of type T in the few instructions before a call (optional args push ldnull after the name).</summary>
-    static T Back<T>(Mono.Collections.Generic.Collection<Instruction> ins, int i, int max) where T : class
+    /// <summary>The UCU type a lookup names, or null with why it is skipped (null why: a typeof(T) the mod was built against that UCU lacks).</summary>
+    static TypeDefinition LookupType(object type, ModuleDefinition mod, ModuleDefinition game, List<ModuleDefinition> others, out string skip)
     {
-        for (int k = i - 1; k >= 0 && k >= i - max; k--) if (ins[k].Operand is T t) return t;
+        skip = null;
+        string name = TypeKey(type);
+        if (mod.GetType(name) != null) { skip = "the mod's own type"; return null; }
+        if (type is TypeReference r)
+        {
+            string scope = r.Scope.Name.Replace(".dll", "");
+            if (scope != "Assembly-CSharp") { skip = "in " + scope + ", not UCU's Assembly-CSharp"; return null; }
+            return game.GetType(name);
+        }
+        TypeDefinition def = game.GetType(name) ?? others.Select(o => o.GetType(name)).FirstOrDefault(d => d != null);
+        if (def == null) skip = "type not in UCU's game assemblies (outside them, or missing from this UCU)";
+        return def;
+    }
+
+    static IEnumerable<TypeDefinition> SelfAndBases(TypeDefinition t, bool declaredOnly)
+    {
+        while (t != null)
+        {
+            yield return t;
+            if (declaredOnly || t.BaseType == null) yield break;
+            TypeDefinition b = null;
+            try { b = t.BaseType.Resolve(); } catch (Exception) { }
+            if (b == null) yield break;
+            t = b;
+        }
+    }
+
+    /// <summary>Cecil's full name for typeof(T) or a TypeByName string (nested types with '/').</summary>
+    static string TypeKey(object type) => type is TypeReference r ? r.FullName : ((string)type).Replace('+', '/');
+
+    /// <summary>A Type argument spanning instructions s..e: typeof(T) (TypeReference), AccessTools.TypeByName("X") (string), or a static
+    /// field set from one of those; null when it is only known at runtime.</summary>
+    static object TypeArg(Mono.Collections.Generic.Collection<Instruction> ins, int s, int e, Dictionary<string, object> statics)
+    {
+        if (e == s + 1 && ins[e].Operand is MethodReference c)
+        {
+            if (ins[s].OpCode == OpCodes.Ldtoken && ins[s].Operand is TypeReference t && c.Name == "GetTypeFromHandle") return t;
+            if (ins[s].OpCode == OpCodes.Ldstr && c.Name == "TypeByName" && c.DeclaringType.Name == "AccessTools") return (string)ins[s].Operand;
+        }
+        if (e == s && ins[s].OpCode == OpCodes.Ldsfld && ins[s].Operand is FieldReference f && statics != null
+            && statics.TryGetValue(f.DeclaringType.FullName + "::" + f.Name, out object v)) return v;
         return null;
+    }
+
+    /// <summary>A Type[] argument spanning s..e as Cecil full names: null for ldnull (known), empty for Type.EmptyTypes, the elements
+    /// of new[] { typeof(A), ... }; known false when an element is only known at runtime.</summary>
+    static List<string> TypeArrayArg(Mono.Collections.Generic.Collection<Instruction> ins, int s, int e, Dictionary<string, object> statics, out bool known)
+    {
+        known = true;
+        if (s == e && ins[s].OpCode == OpCodes.Ldnull) return null;
+        if (s == e && ins[s].OpCode == OpCodes.Ldsfld && ins[s].Operand is FieldReference f && f.Name == "EmptyTypes") return new List<string>();
+        var list = new List<string>();
+        if (e > s && ins[s + 1].OpCode == OpCodes.Newarr)
+        {
+            int k = s + 2;
+            while (k <= e && ins[k].OpCode == OpCodes.Dup)
+            {
+                int j = k + 2;
+                while (j <= e && ins[j].OpCode != OpCodes.Stelem_Ref) j++;
+                object t = j > e ? null : TypeArg(ins, k + 2, j - 1, statics);
+                if (t == null) break;
+                list.Add(TypeKey(t));
+                k = j + 1;
+            }
+            if (k == e + 1) return list;
+        }
+        known = false;
+        return null;
+    }
+
+    /// <summary>Where each of a call's n arguments starts, walking the stack back from the call; null if the walk crosses a branch.</summary>
+    static int[] ArgStarts(Mono.Collections.Generic.Collection<Instruction> ins, int call, int n)
+    {
+        var starts = new int[n];
+        int k = call - 1;
+        for (int arg = n - 1; arg >= 0; arg--)
+        {
+            int need = 1;
+            while (true)
+            {
+                if (k < 0) return null;
+                Instruction x = ins[k];
+                FlowControl flow = x.OpCode.FlowControl;
+                if (flow == FlowControl.Branch || flow == FlowControl.Cond_Branch || flow == FlowControl.Return || flow == FlowControl.Throw) return null;
+                int pops = Pops(x);
+                if (pops < 0) return null;
+                need = need - Pushes(x) + pops;
+                k--;
+                if (need == 0) { starts[arg] = k + 1; break; }
+                if (need < 0) return null;
+            }
+        }
+        return starts;
+    }
+
+    static int Pushes(Instruction x)
+    {
+        switch (x.OpCode.StackBehaviourPush)
+        {
+            case StackBehaviour.Push0: return 0;
+            case StackBehaviour.Push1_push1: return 2;
+            case StackBehaviour.Varpush: return x.Operand is MethodReference r && r.ReturnType.FullName != "System.Void" ? 1 : 0;
+            default: return 1;
+        }
+    }
+
+    static int Pops(Instruction x)
+    {
+        StackBehaviour b = x.OpCode.StackBehaviourPop;
+        if (b == StackBehaviour.Pop0) return 0;
+        if (b == StackBehaviour.PopAll) return -1;
+        if (b == StackBehaviour.Varpop)
+        {
+            if (!(x.Operand is MethodReference r) || x.OpCode == OpCodes.Calli) return -1;
+            return r.Parameters.Count + (r.HasThis && !r.ExplicitThis && x.OpCode != OpCodes.Newobj ? 1 : 0);
+        }
+        return b.ToString().Split('_').Length; // Pop1, Popi_popi, Popref_popi_popi, ...
     }
 
     /// <summary>UCU's own behaviour the any-battle-save patches rely on.</summary>

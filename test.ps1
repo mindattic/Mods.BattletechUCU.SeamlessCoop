@@ -6,7 +6,7 @@ param([string]$GameDir = 'D:\Games\Steam\steamapps\common\BATTLETECH-UCU',
       [string]$Game3Dir = 'D:\Games\Steam\steamapps\common\BATTLETECH-UCU-U7',
       [switch]$NoDeploy)
 $ErrorActionPreference = 'Stop'
-& (Join-Path $PSScriptRoot 'build.ps1') -GameDir $GameDir -NoPause -NoDeploy:$NoDeploy
+& (Join-Path $PSScriptRoot 'build.ps1') -GameDir $GameDir -Game3Dir $Game3Dir -NoPause -NoDeploy:$NoDeploy
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $shared = Join-Path (Split-Path $PSScriptRoot -Parent) 'Mods.BattletechUCU.Shared'
 & (Join-Path $shared 'tools\test-mod.ps1') -ModDir $PSScriptRoot -GameDir $GameDir

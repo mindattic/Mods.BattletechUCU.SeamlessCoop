@@ -73,8 +73,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                     if (text != _lastLogged) { Log.Info(text); _lastLogged = text; }
                 }
 
-                // Nobody waits on a click (MOD7-T12, owner 2026-12-12: the host saw "UNREADY waiting for player 2"): every
-                // connected guest is on UCU's own ready list, so DEPLOY is never held for a READY a friend didn't see.
+                // GuestsAlwaysReady on (MOD7-T12): every connected guest is put on UCU's ready list, so DEPLOY never waits for
+                // a READY click. Off, the default (owner, 2026-12-12), changes nothing: UCU's own ready check applies.
                 HashSet<string> readyNow = ReadyRef(__instance);
                 if (readyNow != null)
                 {

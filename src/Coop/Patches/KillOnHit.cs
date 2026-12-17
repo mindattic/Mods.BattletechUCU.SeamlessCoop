@@ -32,7 +32,12 @@ namespace Mods.BattletechUCU.Coop.Patches
         // which always runs before this one, so the sequence can't be looked up at the end (KILL ON HIT killed nothing).
         static readonly Dictionary<int, string> AttackerBySequence = new Dictionary<int, string>();
 
-        /// <summary>Host: flip the switch here and on every guest.</summary>
+        // The switch waiting for a moment with no attack playing (owner, 2026-12-17, MOD7-T103): -1 nothing, 0 off, 1 on.
+        // Each game plays attacks out on its own clock; flipped in the middle of one, one game recorded the hits and another
+        // didn't, and a target died in one game only. So every game, the host's too, flips it between attacks.
+        static volatile int _wanted = -1;
+
+        /// <summary>Host: flip the switch here and on every guest (between attacks, Tick).</summary>
         internal static void Toggle(CombatGameState combat)
         {
             try
@@ -40,12 +45,14 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (combat == null) return;
                 if (!WinMission.Allowed(combat)) { CoopHelp.Show("KILL ON HIT", "In a co-op battle only the host can use the cheats."); return; }
                 Hook(combat);
-                On = !On;
-                SendState();
-                Log.Info("kill on hit " + (On ? "on" : "off"));
+                bool now = _wanted == -1 ? On : _wanted == 1;
+                _wanted = now ? 0 : 1;
+                Log.Info("kill on hit " + (now ? "off" : "on") + " once no attack is playing");
             }
             catch (Exception e) { Log.Error("could not switch KILL ON HIT", e); }
         }
+
+        static bool AttackPlaying(CombatGameState combat) => combat.AttackDirector != null && combat.AttackDirector.IsAnyAttackSequenceActive;
 
         /// <summary>Host: tell every guest (or one new one) where the switch is.</summary>
         internal static void SendState(BattleTech.Network.Server.Sessions.NetworkSession only = null)
@@ -60,8 +67,8 @@ namespace Mods.BattletechUCU.Coop.Patches
         /// <summary>Guest (any thread): true if the payload was ours.</summary>
         internal static bool Receive(string payload)
         {
-            if (payload == OnMessage) { On = true; Log.Info("kill on hit on (the host)"); return true; }
-            if (payload == OffMessage) { On = false; Log.Info("kill on hit off (the host)"); return true; }
+            if (payload == OnMessage) { _wanted = 1; return true; } // flipped between attacks (Tick)
+            if (payload == OffMessage) { _wanted = 0; return true; }
             return false;
         }
 
@@ -70,8 +77,17 @@ namespace Mods.BattletechUCU.Coop.Patches
         /// step); a guest joining mid-battle gets the switch again from the host's welcome.</summary>
         internal static void Tick(CombatGameState combat)
         {
-            if (combat == null) { if (_hooked != null) { _hooked = null; HitBySequence.Clear(); AttackerBySequence.Clear(); On = false; } return; }
+            if (combat == null) { if (_hooked != null) { _hooked = null; HitBySequence.Clear(); AttackerBySequence.Clear(); On = false; _wanted = -1; } return; }
             Hook(combat);
+            int wanted = _wanted;
+            if (wanted != -1 && !AttackPlaying(combat))
+            {
+                _wanted = -1;
+                On = wanted == 1;
+                bool hosting = CampaignSessionHost.Active != null;
+                if (hosting) SendState();
+                Log.Info("kill on hit " + (On ? "on" : "off") + (hosting ? "" : " (the host)"));
+            }
         }
 
         static void Hook(CombatGameState combat)
@@ -167,7 +183,8 @@ namespace Mods.BattletechUCU.Coop.Patches
     internal static class RestockAmmo
     {
         internal const string Message = CoopRules.SyncPrefix + "ammo|v1|restock";
-        static volatile bool _pending;
+        static volatile bool _pending;      // guest: the host restocked
+        static volatile bool _hostPending;  // host: restock, then tell the guests
 
         internal static bool Run(CombatGameState combat)
         {
@@ -175,10 +192,10 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 if (combat == null) return false;
                 if (!WinMission.Allowed(combat)) { CoopHelp.Show("RESTOCK ALL AMMO", "In a co-op battle only the host can use the cheats."); return false; }
-                int n = Restock(combat);
-                CampaignSessionHost host = CampaignSessionHost.Active;
-                if (host != null) foreach (var s in FixedLanceSplitPatch.Clients(host)) CoopSync.Send(s, Message);
-                Log.Info("restock all ammo: " + n + " bin(s) and weapon(s) filled");
+                // Between attacks, on every game (MOD7-T103): restocked in the middle of one, one game fired a weapon group
+                // the other had no ammo for.
+                _hostPending = true;
+                Tick(combat);
                 return true;
             }
             catch (Exception e) { Log.Error("RESTOCK ALL AMMO failed; the battle carries on", e); return false; }
@@ -195,11 +212,27 @@ namespace Mods.BattletechUCU.Coop.Patches
         /// <summary>Every frame in battle: a restock from the host.</summary>
         internal static void Tick(CombatGameState combat)
         {
-            if (!_pending) return;
-            _pending = false;
-            if (combat == null) return;
-            try { Log.Info("restock all ammo (from the host): " + Restock(combat) + " filled"); }
-            catch (Exception e) { Log.Error("could not follow the host's ammo restock", e); }
+            if (!_pending && !_hostPending) return;
+            if (combat == null) { _pending = _hostPending = false; return; }
+            if (combat.AttackDirector != null && combat.AttackDirector.IsAnyAttackSequenceActive) return; // after this attack
+            if (_hostPending)
+            {
+                _hostPending = false;
+                try
+                {
+                    int n = Restock(combat);
+                    CampaignSessionHost host = CampaignSessionHost.Active;
+                    if (host != null) foreach (var s in FixedLanceSplitPatch.Clients(host)) CoopSync.Send(s, Message);
+                    Log.Info("restock all ammo: " + n + " bin(s) and weapon(s) filled");
+                }
+                catch (Exception e) { Log.Error("RESTOCK ALL AMMO failed; the battle carries on", e); }
+            }
+            if (_pending)
+            {
+                _pending = false;
+                try { Log.Info("restock all ammo (from the host): " + Restock(combat) + " filled"); }
+                catch (Exception e) { Log.Error("could not follow the host's ammo restock", e); }
+            }
         }
 
         static int Restock(CombatGameState combat)

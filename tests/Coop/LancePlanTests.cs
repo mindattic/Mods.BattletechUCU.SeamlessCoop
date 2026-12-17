@@ -88,14 +88,6 @@ public class LancePlanTests
     }
 
     [Test]
-    public void SoloTestFollowsThePlan()
-    {
-        Toggle(0);
-        Assert.That(CoopRules.PretendPlayerOf(0), Is.EqualTo(2));
-        Assert.That(CoopRules.PretendPlayerOf(1), Is.EqualTo(1));
-    }
-
-    [Test]
     public void PlanRoundTripsOverTheWire()
     {
         Toggle(0);

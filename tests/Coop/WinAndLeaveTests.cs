@@ -79,6 +79,18 @@ public class WinAndLeaveTests
         Assert.That(CoopRules.PlainAnswer("<b>Flank</b>  them."), Is.EqualTo("flank them."));
     }
 
+    /// <summary>A pick that arrives after its question moved on here never marks the next question (MOD7-T103): it fits
+    /// only answers that carry its words; one without words fits any question shown.</summary>
+    [Test]
+    public void ALatePickNeverMarksTheNextQuestion()
+    {
+        var next = new[] { "Pay them.", "Walk away." };
+        Assert.That(CoopRules.PickFitsShown(next, "Hold the line."), Is.False, "the last question's answer");
+        Assert.That(CoopRules.PickFitsShown(next, "walk  AWAY."), Is.True);
+        Assert.That(CoopRules.PickFitsShown(next, ""), Is.True, "no words: its place decides");
+        Assert.That(CoopRules.PickFitsShown(new string[0], "Pay them."), Is.False, "nothing shown yet");
+    }
+
     [Test]
     public void AVideoSkipsOnlyWhenEveryoneWatchingSkips()
     {

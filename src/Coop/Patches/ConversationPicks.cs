@@ -115,8 +115,9 @@ namespace Mods.BattletechUCU.Coop.Patches
                     Pick p = pick.Value;
                     if (p.Question == null)
                     {
-                        // A pick waits up to 10 s for its question to show here (the host's screen leads the replay).
-                        if (shown.Count == 0) { if (Time.unscaledTime - p.At > 10f) Picks.Remove(pick.Key); continue; }
+                        // A pick waits up to 10 s for its question to show here (the host's screen leads the replay): until
+                        // an answer with its words is shown, never the next question's answer at the same place.
+                        if (!CoopRules.PickFitsShown(labels, p.Label)) { if (Time.unscaledTime - p.At > 10f) Picks.Remove(pick.Key); continue; }
                         p.Question = question;
                     }
                     else if (p.Question != question) { Picks.Remove(pick.Key); continue; } // the question moved on

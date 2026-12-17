@@ -29,9 +29,9 @@ public class HostInfoTests
     }
 
     [Test]
-    public void ConnectedGuestsAreReadySoDeployNeverWaits()
+    public void GuestsAreMadeReadyOnlyWhenGuestsAlwaysReadyIsOn()
     {
-        // MOD7-T12, owner 2026-12-12: "UNREADY waiting for player 2".
+        // MOD7-T12: on, every connected guest counts as ready; off (the default, owner 2026-12-12) UCU's own ready check.
         var ready = new System.Collections.Generic.HashSet<string> { "a" };
         Assert.That(CoopRules.ReadyToAdd(ready, new[] { "a", "b", "", null, "b" }, true), Is.EqualTo(new[] { "b" }));
         Assert.That(CoopRules.ReadyToAdd(ready, new[] { "b" }, false), Is.Empty, "off: UCU's own ready check");

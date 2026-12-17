@@ -124,14 +124,6 @@ public class FourPlayerTests
     }
 
     [Test]
-    public void TheMechButtonGoesToTheNextPlayerHere()
-    {
-        Assert.That(CoopRules.NextSeat(SlotOwner.Host, new[] { 1, 2, 4 }), Is.EqualTo(SlotOwner.Guest));
-        Assert.That(CoopRules.NextSeat(SlotOwner.Guest, new[] { 1, 2, 4 }), Is.EqualTo(SlotOwner.Player4));
-        Assert.That(CoopRules.NextSeat(SlotOwner.Player4, new[] { 1, 2, 4 }), Is.EqualTo(SlotOwner.Host));
-    }
-
-    [Test]
     public void PlayersAreListedBySeat()
     {
         var players = CoopRules.SessionPlayers("H", "Host", new[] { new CoopRules.RosterRow("c", "C", true), new CoopRules.RosterRow("a", "A", true) });

@@ -8,14 +8,14 @@ public class UcuLineTests
     public void TheStartUpLineNamesTheLineAndTheRelease()
     {
         Assert.That(CoopRules.UcuLineText(true, "2.4.10-5B"), Is.EqualTo("UcuLine: 2.x (2.4.10-5B, Mono)"));
-        Assert.That(CoopRules.UcuLineText(false, "3.0.3-1B"), Is.EqualTo("UcuLine: 3.x (3.0.3-1B, CoreCLR)"));
+        Assert.That(CoopRules.UcuLineText(false, "3.0.5-1B"), Is.EqualTo("UcuLine: 3.x (3.0.5-1B, CoreCLR)"));
         Assert.That(CoopRules.UcuLineText(false, ""), Does.Contain("release unknown"));
     }
 
     [Test]
     public void TheReleaseIsTheBuildLabelsFirstLine()
     {
-        Assert.That(CoopRules.ReleaseFromLabel("3.0.3-1B\r\n"), Is.EqualTo("3.0.3-1B"));
+        Assert.That(CoopRules.ReleaseFromLabel("3.0.5-1B\r\n"), Is.EqualTo("3.0.5-1B"));
         Assert.That(CoopRules.ReleaseFromLabel(" 2.4.10-5B "), Is.EqualTo("2.4.10-5B"));
         Assert.That(CoopRules.ReleaseFromLabel(null), Is.EqualTo(""));
     }

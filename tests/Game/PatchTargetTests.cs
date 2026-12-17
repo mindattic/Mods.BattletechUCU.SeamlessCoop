@@ -34,7 +34,11 @@ public class PatchTargetTests
         string managed = Path.GetDirectoryName(GameFiles.GameDll);
         // ModTek's HarmonyX first: the game's own Managed folder carries an old 0Harmony 1.2 without the attribute
         // constructors the mod uses (a getter patch's [HarmonyPatch(typeof(T), "Name", MethodType.Getter)] then reads as bare).
+        // On UCU 3.x HarmonyX is in lib\coreclr10 (lib itself holds only 0Harmony109/12): without it the getter patches
+        // read as bare and were reported "target type not in UCU" (MOD7-T105).
         string modTek = Path.Combine(GameFiles.UcuDir, "Mods", "ModTek", "lib");
+        string coreClr = Path.Combine(modTek, "coreclr10");
+        if (GameFiles.Is3x && Directory.Exists(coreClr)) resolver.AddSearchDirectory(coreClr);
         if (Directory.Exists(modTek)) resolver.AddSearchDirectory(modTek);
         resolver.AddSearchDirectory(managed);
         return new ReaderParameters { AssemblyResolver = resolver };

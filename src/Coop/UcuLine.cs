@@ -15,7 +15,7 @@ namespace Mods.BattletechUCU.Coop
         internal static readonly bool Is2x = Type.GetType("Mono.Runtime") != null;
         internal static bool Is3x => !Is2x;
 
-        /// <summary>The game's own release ("2.4.10-5B", "3.0.3-1B"): BattleTech_Data\build-label.txt, on both lines.</summary>
+        /// <summary>The game's own release ("2.4.10-5B", "3.0.5-1B"): BattleTech_Data\build-label.txt, on both lines.</summary>
         internal static string Release
         {
             get

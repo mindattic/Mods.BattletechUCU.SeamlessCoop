@@ -1,6 +1,7 @@
 2.4.10-5B
-3.0.3-1B
+3.0.5-1B
 # Line 1: the UCU 2.x release (the mod's version, mod.json, the nightly bump). Line 2: the UCU 3.x (Unity 7) release the same DLL is checked against (MOD7-T96; 3.0.3-1B compared on 2026-12-16, NOTES.md "UCU 3.x").
+# Checked against UCU 3.0.5-1B on 2026-12-17 (MOD7-T105): its Assembly-CSharp.dll compared with 3.0.3-1B's by every type, member and method body; graphics, shader and data-loading changes, a heraldry crest-picker canvas, Mech/Vehicle/Turret stat properties made virtual; nothing the mod patches or looks up by name changed, and the full test suite passes on both lines (NOTES.md, "UCU 3.0.5-1B").
 # Checked against UCU 2.4.10-5B on 2026-12-16: 2.4.9-5B/2.4.10-5B changed Assembly-CSharp.dll (co-op joins and loads taken into UCU from SeamlessCoop, a melee soft-lock fix, Mech Painter cameras); every patch target and name lookup re-checked by the tests against the new DLL, and the co-op paths UCU now handles itself decompiled and compared (NOTES.md, UCU 2.4.9-5B).
 # Checked against UCU 2.4.8-5B on 2026-12-13: its only change is BattleTech.exe (Steam connects before the graphics, so the overlay works); every DLL under BattleTech_Data\Managed and ModSupport is byte-equal to 2.4.7-5B's (ucu-manifest.tsv SHA-512), so no patch target changed.
 # Checked against UCU 2.4.6-5B's Assembly-CSharp.dll on 2026-12-11, compared with 2.4.5-5B (ModTek's shimmed copy) by every member signature and method body: only ShaderFallbackCensus (a new RepeatSeconds constant), one BattleTech.Main coroutine and UcuDlss.Render changed, and the mods use none of them.

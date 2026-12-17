@@ -331,7 +331,7 @@ namespace Mods.BattletechUCU.Coop
         }
 
         /// <summary>The start-up log line naming the UCU line (MOD7-T96): "UcuLine: 2.x (2.4.10-5B, Mono)" or
-        /// "UcuLine: 3.x (3.0.3-1B, CoreCLR)". Mono is UCU 2.x; anything else is 3.x.</summary>
+        /// "UcuLine: 3.x (3.0.5-1B, CoreCLR)". Mono is UCU 2.x; anything else is 3.x.</summary>
         public static string UcuLineText(bool mono, string release) =>
             "UcuLine: " + (mono ? "2.x" : "3.x") + " (" + (string.IsNullOrEmpty(release) ? "release unknown" : release) + ", " + (mono ? "Mono" : "CoreCLR") + ")";
 

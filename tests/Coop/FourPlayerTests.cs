@@ -96,9 +96,11 @@ public class FourPlayerTests
     [Test]
     public void TheSplitIsLeftAloneWithNobodyElse()
     {
-        var owners = new List<string> { "x" };
+        // Slots already the host's stay as they are; a slot still naming a guest who left goes back to the host
+        // (MOD7-T103, ApplySplitTests.TheLastGuestsSlotsGoBackToTheHostWhenNobodyIsLeft).
+        var owners = new List<string> { "", "" };
         Assert.That(CoopRules.ApplySplit(owners, 4, new[] { "", null, null, null }), Is.Empty);
-        Assert.That(owners, Is.EqualTo(new[] { "x" }));
+        Assert.That(owners, Is.EqualTo(new[] { "", "" }));
     }
 
     [Test]

@@ -311,6 +311,9 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         internal static void Tick()
         {
+            // Connected as a guest: the wait is over (the host's Steam lobby left, the wait forgotten). GuestWaitDonePatch
+            // can't do it: UCU calls CampaignSessionClient.Attach once, at boot, not per connection.
+            if (CampaignPermissions.IsClient && Waiting) { Log.Info("connected to the host: stopped waiting"); Joined(); return; }
             if (_retryAt == default(DateTime) || DateTime.UtcNow < _retryAt) return;
             _retryAt = default(DateTime);
             if (CampaignPermissions.IsClient || !Waiting) return;
@@ -546,7 +549,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         }
     }
 
-    /// <summary>Guest: once connected, stop waiting.</summary>
+    /// <summary>Guest: once connected, stop waiting. UCU calls Attach only at boot, so the real check is in GuestWait.Tick.</summary>
     [HarmonyPatch(typeof(CampaignSessionClient), nameof(CampaignSessionClient.Attach))]
     internal static class GuestWaitDonePatch
     {

@@ -290,6 +290,16 @@ namespace Mods.BattletechUCU.Coop.Patches
         /// player's colour (a copy of the mesh with that vertex colour, a copy of the material with that tint), laid flat as
         /// the game lays its dots, gently pulsing.
         /// </summary>
+        internal static bool DotsDrawnThisPass;
+
+        /// <summary>UCU 3.x: DrawDots once per UI pass (MoveDotDrawUcu3Patch).</summary>
+        internal static void DrawDotsOncePerPass(UnityEngine.Rendering.CommandBuffer buffer)
+        {
+            if (DotsDrawnThisPass) return;
+            DotsDrawnThisPass = true;
+            DrawDots(buffer);
+        }
+
         internal static void DrawDots(UnityEngine.Rendering.CommandBuffer buffer)
         {
             if (_marksFailed || buffer == null || Marks.Count == 0) return;
@@ -544,7 +554,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             });
 
         /// <summary>Inserts loadBuffer + PlayerIntents.DrawDots(buffer) after the last CommandBuffer.DrawMeshInstanced.</summary>
-        internal static IEnumerable<CodeInstruction> AfterLastDotDraw(IEnumerable<CodeInstruction> instructions, CodeInstruction[] loadBuffer)
+        internal static IEnumerable<CodeInstruction> AfterLastDotDraw(IEnumerable<CodeInstruction> instructions, CodeInstruction[] loadBuffer, string draw = nameof(PlayerIntents.DrawDots))
         {
             var codes = instructions.ToList();
             MethodInfo instanced = AccessTools.Method(typeof(UnityEngine.Rendering.CommandBuffer), "DrawMeshInstanced",
@@ -557,7 +567,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
             var call = new List<CodeInstruction>(loadBuffer)
             {
-                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(PlayerIntents), nameof(PlayerIntents.DrawDots))),
+                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(PlayerIntents), draw)),
             };
             // The game's "if (no dangerous dots)" jumps to the next instruction: it lands on the call instead.
             call[0].labels.AddRange(codes[last + 1].labels);
@@ -573,8 +583,12 @@ namespace Mods.BattletechUCU.Coop.Patches
     [HarmonyPatch(typeof(BattleTech.Rendering.UI.ElementManager), "RecordCommands")]
     internal static class MoveDotDrawUcu3Patch
     {
+        // On 3.x the last DrawMeshInstanced is inside the loop over the 7 dot kinds, so the inserted call runs once per kind:
+        // drawn once per pass (the prefix starts each pass), or the marks came out 7 times over, far more opaque than the game's.
+        static void Prefix() => PlayerIntents.DotsDrawnThisPass = false;
+
         static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
-            MoveDotDrawPatch.AfterLastDotDraw(instructions, new[] { new CodeInstruction(OpCodes.Ldarg_1) });
+            MoveDotDrawPatch.AfterLastDotDraw(instructions, new[] { new CodeInstruction(OpCodes.Ldarg_1) }, nameof(PlayerIntents.DrawDotsOncePerPass));
     }
 
     /// <summary>

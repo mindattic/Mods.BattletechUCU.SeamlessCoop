@@ -2,7 +2,7 @@ using System.Linq;
 using Mods.BattletechUCU.Coop;
 using NUnit.Framework;
 
-/// <summary>The MANUAL popups: one tutorial for the whole mod, at the main menu each time the game begins (owner, 2026-12-12).</summary>
+/// <summary>The MANUAL: one tutorial for the whole mod, a tab of SEAMLESS COOP (owner, 2026-12-16, MOD7-T100).</summary>
 public class ModRulesTests
 {
     [Test]
@@ -29,6 +29,6 @@ public class ModRulesTests
     public void ThePagesNameNoKeysButEnterAndEsc()
     {
         foreach (var p in CoopRules.InfoPages("1"))
-            Assert.That(p.text, Does.Not.Match(@"\b(F\d+|PageUp|PageDown|Ctrl|Shift)\b"), p.title);
+            Assert.That(p.text, Does.Not.Match(@"\b(F\d+|Page ?Up|Page ?Down|Ctrl|Shift)\b"), p.title);
     }
 }

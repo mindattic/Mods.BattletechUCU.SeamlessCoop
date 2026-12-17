@@ -47,7 +47,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (waiting)
                 {
                     // Hosting alone (every battle is joinable now): no popup in a single-player-feeling game, one chat line.
-                    combat.MessageCenter.PublishMessage(new ChatMessage("Co-op", CoopRules.JoinableLine(), localOrigin: false) { LocalOnly = true, SystemMessage = true });
+                    combat.MessageCenter.PublishMessage(new ChatMessage("Co-op", CoopRules.JoinableLine(CoopCore.Settings.SplitByPlayers), localOrigin: false) { LocalOnly = true, SystemMessage = true });
                     Log.Info("co-op battle alone: joinable line posted");
                     return;
                 }

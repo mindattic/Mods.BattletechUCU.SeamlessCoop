@@ -104,9 +104,14 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (_contract != null) return false; // already holding this start
             try
             {
-                if (__instance == null || contract == null || !CoopRules.ShouldHostBeforeContract(CoopCore.Settings.AutoHost, CoopModes.On(__instance.IsCareerMode()),
-                        CampaignPermissions.IsClient, CampaignSessionHost.Active != null)) return true;
-                if (!AutoHost.TryHost("contract starting", noWait: true) || CampaignSessionHost.Active == null) return true;
+                if (__instance == null || contract == null || CampaignPermissions.IsClient || !CoopModes.On(__instance.IsCareerMode())) return true;
+                // Hosting already (the ship's auto-host a moment ago) but its session not in yet: held as well, or UCU marks
+                // the contract running while the battle stays single player, the same failure.
+                if (CampaignSessionHost.Active == null)
+                {
+                    if (!CoopRules.ShouldHostBeforeContract(CoopCore.Settings.AutoHost, true, false, false)) return true;
+                    if (!AutoHost.TryHost("contract starting", noWait: true) || CampaignSessionHost.Active == null) return true;
+                }
                 if (HostBeforeRestartedContractPatch.HostSessionIn(UnityGameInstance.BattleTechGame)) return true;
                 _sim = __instance; _contract = contract; _since = UnityEngine.Time.unscaledTime;
                 Log.Info("contract start held until the host's session is in, so the battle is co-op and friends can join it");
@@ -127,6 +132,9 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (!ready && !late) return;
             SimGameState sim = _sim; Contract contract = _contract;
             _sim = null; _contract = null;
+            GameInstance game = UnityGameInstance.BattleTechGame;
+            // Another save loaded, the main menu, or a battle meanwhile: this start belongs to a game that is gone.
+            if (game?.Simulation != sim || game.Combat != null) { Log.Info("held contract start dropped: the game moved on"); return; }
             if (!ready) Log.Info("the host's session didn't come in 10 s: this battle starts single player as in UCU");
             try { sim.StartContract(contract); } // hosting now: this prefix lets it through
             catch (Exception e) { Log.Error("the held contract start failed", e); }

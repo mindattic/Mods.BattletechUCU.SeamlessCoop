@@ -246,11 +246,9 @@ public class InviteFlowTests
         Method("BattleTech.Save.ProfileManager", "get_ActiveSession");
         Method("BattleTech.Save.PlayerProfile", "get_ID");
         Method("BattleTech.Save.PlayerProfile", "get_Callsign");
-        // The COOPERATIVE button (cloned from SETTINGS, as UCU clones MULTIPLAYER)
-        Field("BattleTech.UI.SimGameOptionsMenu", "settings", "BattleTech.UI.HBSDOTweenButton");
-        Method("BattleTech.UI.SimGameOptionsMenu", "SetButtonLabel", "BattleTech.UI.HBSDOTweenButton", "System.String");
-        Method("BattleTech.UI.SimGameOptionsMenu", "ReceiveButtonPress", "System.String");
-        Field("BattleTech.UI.HBSDOTweenButton", "OnClicked", "UnityEngine.Events.UnityEvent");
+        // UCU's MULTIPLAYER button, which the mod hides (CoopMenuButtonPatch), and the corner button's copied click
+        Field("BattleTech.UI.SimGameOptionsMenu", "multiplayer", "BattleTech.UI.HBSDOTweenButton");
+        Field("BattleTech.UI.HBSButtonBase", "OnClicked", "UnityEngine.Events.UnityEvent");
         // Popups
         Method("BattleTech.UI.GenericPopupBuilder", "AddButton", "System.String", "System.Action", "System.Boolean", "InControl.PlayerAction");
         // The lance list and saving
@@ -263,18 +261,6 @@ public class InviteFlowTests
         Method("BattleTech.Network.Models.Messages.GameCommandNetworkMessage", "get_Payload");
 
         Assert.That(problems, Is.Empty);
-    }
-
-    /// <summary>The menu's "COOPERATIVE" button goes right after UCU's MULTIPLAYER, which UCU puts right after SETTINGS.</summary>
-    [Test]
-    public void TheCooperativeButtonGoesAfterMultiplayer()
-    {
-        MethodDefinition refresh = M("BattleTech.UI.SimGameOptionsMenu", "RefreshCampaignButtons", 1);
-        var ins = refresh.Body.Instructions;
-        int sibling = ins.ToList().FindIndex(i => i.Operand is MethodReference r && r.Name == "SetSiblingIndex");
-        Assert.That(sibling, Is.GreaterThan(0));
-        Assert.That(ins.Take(sibling).Reverse().Take(3).Any(i => i.OpCode == OpCodes.Ldc_I4_1), "UCU: MULTIPLAYER = SETTINGS + 1, so the mod's button at + 2 sits under it");
-        Assert.That(Loads(refresh, "MULTIPLAYER"));
     }
 
     /// <summary>The mod's main-menu lobby must never leave a guest unable to join: it is closed as soon as the guest is in a session.</summary>

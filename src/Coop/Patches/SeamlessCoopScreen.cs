@@ -28,6 +28,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         string _tab = "PARTY";
         string _openedOn;
         float _openedAt;
+        GUIStyle _lookFrom;
         GameObject _catcher;
         GUIStyle _title, _tabStyle, _tabOn, _button;
         int _font;
@@ -105,9 +106,11 @@ namespace Mods.BattletechUCU.Coop.Patches
                 GUI.depth = -80;
                 Event e = Event.current;
                 int font = Mathf.RoundToInt(Mathf.Clamp(Screen.height / 55f, 13, 28));
-                if (_title == null || _font != font)
+                // Copied again when CoopLook restyles (the game's palette read, a resize): kept, they stayed the fallback colours.
+                if (_title == null || _font != font || !ReferenceEquals(_lookFrom, CoopLook.Label))
                 {
                     _font = font;
+                    _lookFrom = CoopLook.Label;
                     _title = new GUIStyle(CoopLook.Label) { fontSize = Mathf.RoundToInt(font * 1.5f), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
                     _tabStyle = new GUIStyle(CoopLook.Label) { fontSize = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
                     _tabOn = new GUIStyle(_tabStyle) { normal = { textColor = CoopLook.Dark } };
@@ -128,7 +131,9 @@ namespace Mods.BattletechUCU.Coop.Patches
                 GameLook.Box(new Rect(panel.x + pad, panel.y + headH - 1, panel.width - 2 * pad, 1), CoopLook.Line);
 
                 // The tabs down the left, like the game's Settings: the chosen one lit, a gold bar at its edge.
-                bool inGame = game.Combat != null || game.Simulation != null;
+                // A campaign or career (on the ship or in its battles; the SimGameState stays through a battle): never a
+                // Skirmish, which SeamlessCoop leaves as UCU has it, so no CHEATS there.
+                bool inGame = game.Simulation != null;
                 string[] tabs = CoopRules.MenuTabs(IsHost, inGame);
                 _tab = CoopRules.ShownTab(_tab, tabs);
                 float sideW = font * 10f, tabH = Mathf.Round(font * 2.2f), top = panel.y + headH + pad;

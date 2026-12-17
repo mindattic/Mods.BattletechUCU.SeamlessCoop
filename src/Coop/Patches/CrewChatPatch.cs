@@ -62,9 +62,21 @@ namespace Mods.BattletechUCU.Coop.Patches
         }
     }
 
-    [HarmonyPatch(typeof(BattleTech.SimGameConversationManager), nameof(BattleTech.SimGameConversationManager.StartConversation))]
+    [HarmonyPatch]
     internal static class CrewChatViewPatch
     {
+        // StartConversation has two overloads (a ConversationEntry, or the Conversation with its header): by type and name
+        // alone Harmony found the match ambiguous and this patch never applied. The one with isGroupConvo is meant; its
+        // Conversation type is in ShadowrunDTO, which the mod doesn't reference, so it is picked by that parameter.
+        static MethodBase TargetMethod()
+        {
+            foreach (MethodInfo m in typeof(BattleTech.SimGameConversationManager).GetMethods(BindingFlags.Instance | BindingFlags.Public))
+                if (m.Name == nameof(BattleTech.SimGameConversationManager.StartConversation))
+                    foreach (ParameterInfo p in m.GetParameters())
+                        if (p.Name == "isGroupConvo") return m;
+            return null;
+        }
+
         static void Prefix(BattleTech.SimGameConversationManager __instance, string groupConversationHeader, bool isGroupConvo)
         {
             try

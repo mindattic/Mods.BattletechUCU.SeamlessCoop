@@ -131,7 +131,7 @@ Work feature by feature: port it, keep its tests, build, play it with two copies
 ## 7. The party and settings window
 
 **What players get:**
-- One always-visible button in the upper-right corner, left of the game's own corner buttons, with the mod's icon. It opens SEAMLESS COOP, one centred window laid out like the game's Settings, with tabs PARTY, OPTIONS and CHEATS (host only).
+- One always-visible button in the upper-right corner, left of the game's own corner buttons, with the mod's icon. It opens SEAMLESS COOP, one centred window laid out like the game's Settings, with tabs PARTY, OPTIONS, MANUAL and CHEATS (host only).
 - PARTY lists:
   - the players and their Steam ids;
   - under each player, their slots (the host drags a slot onto a player, and a line marks where it lands);

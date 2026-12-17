@@ -21,7 +21,7 @@ namespace Mods.BattletechUCU.Coop.Patches
     internal static class CoopSync
     {
         static readonly MethodInfo SendPayload = AccessTools.Method(typeof(CampaignSessionHost), "TrySendProtocolPayload");
-        internal static string Version => _version ?? (_version = CoopRules.CoopVersionLabel(CoopCore.ModVersion, CoopCore.BuildLine())); // "v118 (2.4.10-5B)"
+        internal static string Version => _version ?? (_version = CoopRules.CoopVersionLabel(string.IsNullOrEmpty(UcuLine.Release) ? CoopCore.ModVersion : UcuLine.Release, CoopCore.BuildLine())); // "v118 (2.4.10-5B)"
         static string _version;
         internal static readonly ConcurrentQueue<string> Notices = new ConcurrentQueue<string>();
 

@@ -1578,8 +1578,20 @@ namespace Mods.BattletechUCU.Coop
             + "right-click your friend > Invite to Game. (Start the game through Steam, with the Steam overlay on, and INVITE FRIEND opens the list in the game.)";
 
         /// <summary>The chat line in a battle the host plays alone: it can still be joined.</summary>
-        public static string JoinableLine() =>
-            "Co-op: a friend can join this battle (in Steam, right-click them > Invite to Game); " + GuestGetsText(true) + ". SEAMLESS COOP > PARTY (the button upper right) shows who controls what.";
+        /// <param name="dealtByCount">SplitByPlayers: the first friend to join is dealt CountPlan's share for two players
+        /// (Mechs 3-4) at once, whatever the plan says while the host is alone (all P1), so the line says that.</param>
+        public static string JoinableLine(bool dealtByCount = false) =>
+            "Co-op: a friend can join this battle (in Steam, right-click them > Invite to Game); " +
+            (dealtByCount ? FirstJoinerGetsText() : GuestGetsText(true)) + ". SEAMLESS COOP > PARTY (the button upper right) shows who controls what.";
+
+        static string FirstJoinerGetsText()
+        {
+            SlotOwner[] plan = CountPlan(new[] { 1, 2 });
+            var mine = Enumerable.Range(0, plan.Length).Where(i => plan[i] == LanceSplit.Seat(2)).Select(i => i + 1).ToList();
+            if (mine.Count == 0) return "they watch until you give them a slot (SEAMLESS COOP > PARTY)";
+            bool run = mine.Count > 1 && mine[mine.Count - 1] - mine[0] == mine.Count - 1;
+            return "they take Mechs " + (run ? mine[0] + "-" + mine[mine.Count - 1] : string.Join(", ", mine.Select(m => m.ToString()).ToArray())) + " between Mech turns";
+        }
 
         public enum LobbyStep { Nothing, Open, HandOver, Close }
 

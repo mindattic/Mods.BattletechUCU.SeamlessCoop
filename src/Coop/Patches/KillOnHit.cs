@@ -28,6 +28,9 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         static CombatGameState _hooked;
         static readonly Dictionary<int, HashSet<string>> HitBySequence = new Dictionary<int, HashSet<string>>();
+        // Who fired each attack, from its hits: UCU's AttackDirector removes the sequence in its own OnAttackSequenceEnd,
+        // which always runs before this one, so the sequence can't be looked up at the end (KILL ON HIT killed nothing).
+        static readonly Dictionary<int, string> AttackerBySequence = new Dictionary<int, string>();
 
         /// <summary>Host: flip the switch here and on every guest.</summary>
         internal static void Toggle(CombatGameState combat)
@@ -67,7 +70,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         /// step); a guest joining mid-battle gets the switch again from the host's welcome.</summary>
         internal static void Tick(CombatGameState combat)
         {
-            if (combat == null) { if (_hooked != null) { _hooked = null; HitBySequence.Clear(); On = false; } return; }
+            if (combat == null) { if (_hooked != null) { _hooked = null; HitBySequence.Clear(); AttackerBySequence.Clear(); On = false; } return; }
             Hook(combat);
         }
 
@@ -76,6 +79,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (_hooked == combat || combat?.MessageCenter == null) return;
             _hooked = combat;
             HitBySequence.Clear();
+            AttackerBySequence.Clear();
             // The MessageCenter outlives a battle (the game's own, as CombatFeed's listeners find): take off last battle's
             // listeners first, or each battle adds another pair.
             MessageCenter mc = combat.MessageCenter;
@@ -85,7 +89,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             mc.AddSubscriber(MessageCenterMessageType.OnAttackSequenceEnd, OnSequenceEnd);
         }
 
-        static bool Missed(int location) => location == 0 || location == 65536;
 
         // Each hit: remember who took it (the chosen target, or another unit a stray shot struck).
         static void OnResolve(MessageCenterMessage message)
@@ -96,11 +99,17 @@ namespace Mods.BattletechUCU.Coop.Patches
                 WeaponHitInfo info = m.hitInfo;
                 if (info.hitLocations == null) return;
                 if (!HitBySequence.TryGetValue(info.attackSequenceId, out var hit)) HitBySequence[info.attackSequenceId] = hit = new HashSet<string>();
+                if (!string.IsNullOrEmpty(info.attackerId)) AttackerBySequence[info.attackSequenceId] = info.attackerId;
                 for (int i = 0; i < info.hitLocations.Length; i++)
                 {
-                    if (Missed(info.hitLocations[i])) continue;
-                    string stray = info.secondaryTargetIds != null && i < info.secondaryTargetIds.Length ? info.secondaryTargetIds[i] : null;
-                    hit.Add(string.IsNullOrEmpty(stray) ? info.targetId : stray);
+                    // As UCU's WeaponHitInfo.ShotTargetId: 0 is a miss, 65536 a stray shot that struck secondaryTargetIds[i],
+                    // anything else a hit on the chosen target.
+                    int location = info.hitLocations[i];
+                    if (location == 0) continue;
+                    string struck = location == 65536
+                        ? (info.secondaryTargetIds != null && i < info.secondaryTargetIds.Length ? info.secondaryTargetIds[i] : null)
+                        : info.targetId;
+                    if (!string.IsNullOrEmpty(struck)) hit.Add(struck);
                 }
             }
             catch (Exception e) { Log.Error("kill on hit: could not read a hit", e); }
@@ -114,16 +123,18 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (!(message is AttackSequenceEndMessage m) || _hooked == null) return;
                 if (!HitBySequence.TryGetValue(m.sequenceId, out var hit)) return;
                 HitBySequence.Remove(m.sequenceId);
+                AttackerBySequence.TryGetValue(m.sequenceId, out string attackerId);
+                AttackerBySequence.Remove(m.sequenceId);
                 if (!On) return;
                 CombatGameState combat = _hooked;
-                AttackDirector.AttackSequence seq = combat.AttackDirector?.GetAttackSequence(m.sequenceId);
-                if (seq?.attacker == null || seq.attacker.team != combat.LocalPlayerTeam || seq.attacker.UnitType != UnitType.Mech) return; // a players' Mech
+                AbstractActor attacker = attackerId == null ? null : combat.FindActorByGUID(attackerId);
+                if (attacker == null || attacker.team != combat.LocalPlayerTeam || attacker.UnitType != UnitType.Mech) return; // a players' Mech
                 foreach (string guid in hit)
                 {
                     if (!(combat.FindCombatantByGUID(guid) is AbstractActor target) || target.IsDead || target.IsFlaggedForDeath) continue;
                     if (target.team == null || !combat.HostilityMatrix.IsLocalPlayerEnemy(target.team)) continue;
                     Kill(target);
-                    Log.Info("kill on hit: " + seq.attacker.DisplayName + " killed " + target.DisplayName);
+                    Log.Info("kill on hit: " + attacker.DisplayName + " killed " + target.DisplayName);
                 }
             }
             catch (Exception e) { Log.Error("kill on hit failed for an attack; the battle carries on", e); }

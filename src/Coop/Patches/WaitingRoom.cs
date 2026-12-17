@@ -97,7 +97,10 @@ namespace Mods.BattletechUCU.Coop.Patches
             foreach (FieldInfo f in new[] { RejoinQueue, RejoinWaiting })
                 if (f?.GetValue(host) is IList list)
                     foreach (object entry in list)
-                        if (AccessTools.Field(entry.GetType(), "Player")?.GetValue(entry) is string id && !ids.Contains(id))
+                        // A resync (UCU's TryBeginResync after a stats mismatch) queues a player already in the battle:
+                        // nobody is joining, so no line and no bracing (that cost everyone their turn).
+                        if (!(AccessTools.Field(entry.GetType(), "Resync")?.GetValue(entry) is bool resync && resync)
+                            && AccessTools.Field(entry.GetType(), "Player")?.GetValue(entry) is string id && !ids.Contains(id))
                         {
                             ids.Add(id);
                             if (f == RejoinQueue) queued.Add(id);

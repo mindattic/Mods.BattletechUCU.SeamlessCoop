@@ -186,7 +186,7 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         // ------------------------------------------------------------------ drawing PLAYERS
 
-        GUIStyle _style, _button;
+        GUIStyle _style, _button, _lookFrom;
         float _scroll;
         SlotLine _dragging;
         int _dragFrom;
@@ -213,8 +213,9 @@ namespace Mods.BattletechUCU.Coop.Patches
         void DrawTab(Rect area, int font)
         {
             CoopLook.Begin();
-            if (_style == null || _style.font != CoopLook.Mono || _style.fontSize != font)
+            if (_style == null || _style.font != CoopLook.Mono || _style.fontSize != font || !ReferenceEquals(_lookFrom, CoopLook.Label))
             {
+                _lookFrom = CoopLook.Label; // copied again when CoopLook restyles (the game's palette read), or they kept the fallback colours
                 // Monospace (owner, 2026-12-12): Steam ids, P1-P4 and M1-M4 line up and read clearly.
                 _style = new GUIStyle(CoopLook.Label) { font = CoopLook.Mono, alignment = TextAnchor.MiddleLeft, fontSize = font, padding = new RectOffset(0, 0, 0, 0), wordWrap = false };
                 _button = new GUIStyle(CoopLook.Button) { fontSize = Mathf.RoundToInt(font * 0.85f) };

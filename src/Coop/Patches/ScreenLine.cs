@@ -46,7 +46,8 @@ namespace Mods.BattletechUCU.Coop.Patches
             var rt = (RectTransform)label.transform;
             rt.sizeDelta = new Vector2(Screen.width * 0.9f, size * 1.6f);
             rt.anchoredPosition = new Vector2(0f, -Screen.height * yFromTop);
-            if (!Mathf.Approximately(label.fontSizeMax, size)) // fontSize itself is the auto-sized (shrunk) size: compared, it laid the line out every frame { label.fontSizeMax = size; label.fontSize = size; label.fontSizeMin = size * 0.6f; }
+            // fontSizeMax, not fontSize: fontSize is the auto-sized (shrunk) size, and compared it laid the line out every frame.
+            if (!Mathf.Approximately(label.fontSizeMax, size)) { label.fontSizeMax = size; label.fontSize = size; label.fontSizeMin = size * 0.6f; }
             if (label.text != text) label.SetText(text);
             if (!label.gameObject.activeSelf) label.gameObject.SetActive(true);
         }

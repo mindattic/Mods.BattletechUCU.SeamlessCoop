@@ -4,7 +4,7 @@ This code is SeamlessCoop's `src\Coop` (patches in `src\Coop\Patches`, start-up 
 
 Read from UCU's `Assembly-CSharp.dll` (the copy ModTek keeps in `BATTLETECH-UCU\Mods\.modtek\AssembliesShimmed`), decompiled with ilspycmd 8.2. Only names and behaviour are recorded here; no decompiled code is committed.
 
-Checked against: UCU 2.4.6-5B (2026-12-11; see "UCU 2.4.4-5B", "UCU 2.4.5-5B" and "UCU 2.4.6-5B" below for what changed). `TARGET_VERSION.txt` holds that version. Re-check this file after every UCU update.
+Checked against: UCU 2.4.10-5B (2026-12-16; see "UCU 2.4.4-5B" to "UCU 2.4.9-5B and 2.4.10-5B" below for what changed). `TARGET_VERSION.txt` holds that version. Re-check this file after every UCU update.
 
 ## Co-op session (host side): `BattleTech.Network.Server.CampaignSessionHost`
 - `static CampaignSessionHost Active`: the open session on the host, or null.
@@ -129,10 +129,19 @@ Checked against: UCU 2.4.6-5B (2026-12-11; see "UCU 2.4.4-5B", "UCU 2.4.5-5B" an
 - **A replayed crew chat moves the guest's camera but not their room (MOD7-T89):** `CrewChatMirrorPatch` sends a one-on-one chat as a group conversation with an empty header, so on the guest `StartConversation` takes neither the title-card path (`SetSimRoomState(NONE)`, `SetConferenceRoom`) nor the one-on-one path (`FadeUICanvasGroup`), yet `ShowNodeText` still calls `CameraController.TransitionCamera` (the speaker, or `DEFAULT` while answers show) because `isGroupConvo`. On a view whose room isn't drawn (the Leopard's) that showed a white void. `CrewChatCameraPatch` skips both `TransitionCamera` overloads while `CoopRules.KeepViewDuringReplay` (`IsReplay`, group, empty header); `EndConversation` clears it first, then UCU puts the guest back in `replayRoom`.
 - `CampaignStoryMirror.HandleChoose(host, session, id, args)` and `OnStart(manager, convoDef, header, sub, speaker, isGroup, exit, exitSub)` are unchanged; `HandleChoose` returns void.
 - `CampaignJoinGate.Accept(playerId)` only sets `Approved` on the pending request: calling it twice (AutoAcceptJoinPatch and Player2SeatAcceptPatch) is harmless.
-- `CampaignSessionClient.FinishSet` calls `StartResyncReload` itself only while `ResyncPending`; the mod's FollowHostToOtherCampaignPatch still handles another campaign.
+- `CampaignSessionClient.FinishSet` calls `StartResyncReload` itself only while `ResyncPending`. (Another campaign was the mod's FollowHostToOtherCampaignPatch until UCU 2.4.9-5B, which does it itself: see below.)
 
 ## UCU 2.4.6-5B
 - A launcher and graphics release (Mac launcher steps, official mods in the launcher's Mods tab, DLAA on DirectX 12). Compared with 2.4.5-5B by every member signature and method body of Assembly-CSharp.dll: `BattleTech.Core.ShaderFallbackCensus` gained a `RepeatSeconds` constant, and only one `BattleTech.Main` coroutine and `BattleTech.Rendering.UcuDlss.Render` changed. No type, member or method the mods patch or read changed; no code change was needed.
+
+## UCU 2.4.9-5B and 2.4.10-5B
+Checked 2026-12-16 against 2.4.10-5B's Assembly-CSharp.dll (decompiled with ilspycmd; there was no 2.4.8-5B copy left to diff, so the co-op paths named in the 2.4.9-5B release notes were read and compared with the mod). UCU 2.4.9-5B took in co-op fixes contributed from this mod; 2.4.10-5B only makes the Mech Painter's camera buttons visible.
+- **Another campaign:** `CampaignSessionClient.FinishSet` now checks `IsOtherCampaign(loaded, save)` (another `InstanceGUID`, or the same one switching Campaign/Career: the mod's old rule) and calls its own `StartOtherCampaignReload(save, setVersion)` (asks the host for a fresh snapshot, then loads it). The mod's `FollowHostToOtherCampaignPatch` (a prefix that called `StartResyncReload` first) is removed, with `CoopRules.IsOtherCampaign` and the `FollowHostAcrossSaves` setting.
+- **A battle left by LOAD:** `CampaignSessionHost.NotifyCombatEnded(false)` now calls `ArmUnresolvedReturn` (`returnAfterUnresolved`, `unresolvedAt`); `PumpUnresolvedReturn` (from the host's per-frame update) waits while `Simulation == null`, `Combat != null` or the ship's UX isn't attached (giving up after `UnresolvedReturnSeconds` = 300), then sets `returnPending` and `MarkDirty("combat-return-unresolved")`; no clients: dropped. That is what the mod's `GuestsFollowHostOutOfBattlePatch` did (MOD7-T63), so it is removed (it would have sent a second return), with `CoopRules.GuestsHomeAfterUnresolvedBattle`.
+- **Co-op battle save loads:** `CampaignSessionHost.ArmCoopSaveAdaptersForSave(game, save)` arms the save adapters (`CombatSavesRuntimeGate.NoteCoopCombat(true)`) before a battle save loads, but only when a `.coop.json` record for this host and contract already exists. A plain battle save gets its record from the mod's `AnyBattleSaveOpensCoopPatch` only during the load, so `EarlyCoopLoadersPatch` stays (arm then disarm at the main menu; a second arm is a no-op).
+- **Host LOAD keeps the party:** UCU's own now (no "end the session?" from the options menu's LOAD). The mod had no host-side patch for it left; `GuestLoadPatch` (the guest's LOAD) is unchanged: `SGLoadSavedGameScreen.BeginLoad` still asks `Allow(Host, "BeginLoad")`.
+- Unchanged and still patched: `SteamLobby` (same fields and methods), `GameBrowser` (`StartProbe`, `ProbeSteamHost`, `OnProbeTimeout`, `LocalServerDiscovered`). `GameBrowser.JoinGame` has a public `(NetworkGameInfo)` and a private three-argument overload: `JoinedHostPatch` now names the argument type (`BattleTech.Common.Models.NetworkGameInfo`) so `PatchTargetTests` can check it.
+- `PatchTargetTests.UcuFollowsTheHostToAnotherCampaignAndOutOfABattleLeftByLoad` fails if UCU drops either of the two above.
 
 ## Played in the game (MOD7-T2, 2026-12-12, UCU 2.4.7-5B)
 Through Auto.GamePlay's BATTLETECH bridge (`Profile\coop-setup.sh`, `take-contract.sh`, `to-lance.sh`, `coop-fight.py`): the newest ship save, Impersonate Player on, a Mech and a MechWarrior per seat, F1-F4 to switch players.
@@ -237,7 +246,7 @@ Owner: "all that really matters is that 4 Mechs make it to the save game, all pl
 - Leaving a battle by LOAD (MOD7-T63, played 2026-12-13): the host's Esc > LOAD of a ship save from a co-op battle ends
   it through `CampaignSessionHost.NotifyCombatEnded(false)` ("combat-ended-unresolved"), which never sets UCU's
   `returnPending`; only `NotifyContractResolved` / `NotifyArgoHeld` do. The guest applied the ship snapshot
-  (`applied ... travel=ux-detached`) and stayed on the battle screen. `GuestsFollowHostOutOfBattlePatch` (postfix
+  (`applied ... travel=ux-detached`) and stayed on the battle screen. (UCU 2.4.9-5B does this itself; the patch below is removed.) `GuestsFollowHostOutOfBattlePatch` (postfix
   `NotifyCombatEnded`) sets `returnPending` and `MarkDirty()` once the host's ship is up
   (`CoopRules.GuestsHomeAfterUnresolvedBattle`), so the next snapshot carries `cmp8|return|` and the guest runs
   `ReturnToArgo` (verified: return-requested, return-unload, return-attach, both on the ship, then travelled together).

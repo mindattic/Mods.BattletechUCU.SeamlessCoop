@@ -175,13 +175,4 @@ public class FourPlayerTests
         Assert.That(CoopRules.HelpText(1, false, 4), Does.Contain("purple = P3").And.Contain("green = P4"));
     }
 
-    [Test]
-    public void TheTeamFollowsTheHostToAnotherSave()
-    {
-        Assert.That(CoopRules.IsOtherCampaign("A", false, "A", false), Is.False);
-        Assert.That(CoopRules.IsOtherCampaign("A", false, "B", false), Is.True, "another campaign");
-        Assert.That(CoopRules.IsOtherCampaign("A", false, "A", true), Is.True, "Campaign to Career");
-        Assert.That(CoopRules.IsOtherCampaign("", false, "B", true), Is.False);
-    }
-
 }

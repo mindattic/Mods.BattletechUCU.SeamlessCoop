@@ -45,7 +45,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             ("waiting room", WaitingRoom.Tick),
             ("held contract launch", g => HostBeforeRestartedContractPatch.Tick()),
             ("auto-host", g => { if (g.Simulation != null && g.Combat == null) AutoHost.Tick(g.Simulation); }),
-            ("guests home after a load", GuestsFollowHostOutOfBattlePatch.Tick),
             ("guest wait", g => GuestWait.Tick()),
             ("address rejoin", g => GuestWait.PumpAddressRejoin()),
             ("join from game", JoinFromGame.Tick),
@@ -362,8 +361,11 @@ namespace Mods.BattletechUCU.Coop.Patches
     [HarmonyPatch]
     internal static class JoinedHostPatch
     {
-        static MethodBase TargetMethod() => AccessTools.GetDeclaredMethods(GuestWaitStartPatch.Browser)
-            .FirstOrDefault(m => m.Name == "JoinGame" && m.IsPublic && m.GetParameters().Length == 1);
+        // GameBrowser has a public JoinGame(NetworkGameInfo) and a private three-argument one: the public one, named
+        // with its argument type so PatchTargetTests can check it (NetworkGameInfo is in BattleTech.Common: by name).
+        static MethodBase TargetMethod() =>
+            AccessTools.Method(AccessTools.TypeByName("BattleTech.UI.GameBrowser"), "JoinGame", new[] { AccessTools.TypeByName("BattleTech.Common.Models.NetworkGameInfo") })
+            ?? AccessTools.GetDeclaredMethods(GuestWaitStartPatch.Browser).FirstOrDefault(m => m.Name == "JoinGame" && m.IsPublic && m.GetParameters().Length == 1);
 
         static void Prefix(object gameInfo)
         {

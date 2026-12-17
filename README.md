@@ -1,6 +1,6 @@
 # Mods.BattletechUCU.SeamlessCoop
 
-**v68** for UCU **2.4.8-5B** · [Web page](https://mindattic.github.io/Mods.BattletechUCU.SeamlessCoop/) · [Versions](#versions) · [MIT license](LICENSE)
+**v78** for UCU **2.4.10-5B** · [Web page](https://mindattic.github.io/Mods.BattletechUCU.SeamlessCoop/) · [Versions](#versions) · [MIT license](LICENSE)
 
 **Campaign and Career co-op for up to four players** in [BATTLETECH UCU](https://github.com/BATTLETECH-Unofficial-Community-Update/BattleTech-UCU), played with the game's own saves. The host starts the game, up to three friends join from Steam, each player controls the lance slots the host gives them, and **the team stays together** through every load, mission and trip to the main menu.
 
@@ -10,7 +10,7 @@ Requires BATTLETECH UCU installed with **Mod support** ticked (ModTek). On the l
 
 ## Install
 
-**Download the release:** the one zip in [`dist/`](dist/), named `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` (for example `Mods.BattletechUCU.SeamlessCoop.v68.zip`). It holds one folder, `Mods.BattletechUCU.SeamlessCoop` (the mod's full name, as its DLL), with a `version.txt`: line 1 the build (`v68`), line 2 the UCU release it was built for (`2.4.8-5B`). Delete your old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (keep its `modstate.json` if you like), then unzip into `BATTLETECH-UCU\Mods\`, so you have:
+**Download the release:** the one zip in [`dist/`](dist/), named `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` (for example `Mods.BattletechUCU.SeamlessCoop.v78.zip`). It holds one folder, `Mods.BattletechUCU.SeamlessCoop` (the mod's full name, as its DLL), with a `version.txt`: line 1 the build (`v78`), line 2 the UCU release it was built for (`2.4.10-5B`). Delete your old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (keep its `modstate.json` if you like), then unzip into `BATTLETECH-UCU\Mods\`, so you have:
 
 ```
 BATTLETECH-UCU\Mods\Mods.BattletechUCU.SeamlessCoop\Mods.BattletechUCU.SeamlessCoop.dll
@@ -46,7 +46,7 @@ It opens **SEAMLESS COOP**, one window in the middle of the screen laid out like
 - **CHEATS** (host only): **REPAIR ALL** on the ship; in battle **KILL ON HIT** (a switch: while on, every enemy a players' Mech hits loses its head and its pilot), **WIN MISSION** and **RESTOCK ALL AMMO**. Every player's game follows.
 
 
-The **MANUAL** explains it all: OPEN MANUAL in SEAMLESS COOP (BACK / NEXT / CLOSE); every page is titled "Seamless Coop v2.4.8-5B". With SKIP MANUAL off it also opens at the main menu each time the game begins (on by default for now).
+The **MANUAL** explains it all: OPEN MANUAL in SEAMLESS COOP (BACK / NEXT / CLOSE); every page is titled "Seamless Coop v2.4.10-5B". With SKIP MANUAL off it also opens at the main menu each time the game begins (on by default for now).
 
 ## Play
 
@@ -70,7 +70,6 @@ Everything is done with the mouse (the game's own chat keeps its keys).
 | `NewPlayersSpectate` | `true` | With `SplitByPlayers` off: a new player controls no slots until the host gives them one. `false`: the fixed split, host M1-M2 and friend M3-M4 |
 | `GuestsAlwaysReady` | `false` | Off: each friend with a slot toggles READY and the host's button becomes DEPLOY once all are ready. On: friends count as ready |
 | `MaxPlayers` | `4` | Players per session, the host included (2-4; UCU's limit is 4) |
-| `FollowHostAcrossSaves` | `true` | When the host loads another campaign or switches between Campaign and Career, everyone's game loads it fresh |
 | `MirrorCrewChats` | `true` | One-on-one crew chats on the host's ship reach every guest |
 | `ShowPartnerChanges` | `true` | Ship toasts tell you what another player changed ("GunGreenEyes refit Blackjack.") |
 | `WinTakesAllSalvage` | `true` | WIN MISSION first takes out every enemy pilot, so every enemy Mech is fully salvageable |
@@ -157,7 +156,7 @@ Anything else: send `Mods.BattletechUCU.SeamlessCoop.log` (in the mod's folder),
 
 ## Status
 
-**v68**, for BATTLETECH UCU 2.4.8-5B and up to four players. 311 NUnit tests pass, among them every patch target checked against UCU 2.4.8-5B's DLL.
+**v78**, for BATTLETECH UCU 2.4.10-5B and up to four players. Built against UCU 2.4.10-5B's DLL; see the 2.4.10-5B notes below for what still needs a live test.
 
 Played on one PC with two and three copies of the game (two Steam sessions of one account, `tools\second-player.ps1`):
 - three players: the lance split P1 M1-M2, P2 M3, P3 M4 on every screen, READY and DEPLOY, the right owner on every Mech in battle;
@@ -169,6 +168,10 @@ A real Steam invite to a friend on another account has reached the host's game (
 ## Versions
 
 From v50 (owner, 2026-12-12) every build is numbered by its commit: v50 is the repo's 50th commit, and each commit after it is one more. The zip is `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` with the folder `Mods.BattletechUCU.SeamlessCoop` in it, and its `version.txt` (the build, then the UCU release); the UCU release stays in `TARGET_VERSION.txt` and `mod.json` (MOD7-T48: no UCU release in the zip's name). Before v50 the version was the UCU release alone, and within one UCU release the builds were counted by the commits that changed `dist\`; the date is the commit's.
+
+### 2.4.10-5B
+
+- **v114** (2026-12-16): built for UCU 2.4.10-5B. UCU 2.4.9-5B took in two of the mod's co-op fixes: friends load the host's other campaign fresh, and friends follow the host to the ship when the host loads a ship save in the middle of a battle. The mod's own versions of both are removed (UCU's run instead), with the `FollowHostAcrossSaves` setting; a test fails if UCU ever drops them. The tests left stale by v69-v77 (the LOG and PLAYERS that became PARTY) are brought up to date.
 
 ### 2.4.8-5B
 
@@ -210,7 +213,7 @@ This is a fan-made mod, not affiliated with Harebrained Schemes, Paradox Interac
 
 ## NexusMods
 
-The NexusMods page is in [`nexus/`](nexus/): `summary.txt` (the short summary) and `description.bbcode` (the page). Requirement: BATTLETECH UCU 2.4.8-5B with Mod support.
+The NexusMods page is in [`nexus/`](nexus/): `summary.txt` (the short summary) and `description.bbcode` (the page). Requirement: BATTLETECH UCU 2.4.10-5B with Mod support.
 
 ## License
 

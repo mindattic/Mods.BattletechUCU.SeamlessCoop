@@ -1,5 +1,15 @@
 # Changes
 
+## v2.4.10-5B (for UCU 2.4.10-5B)
+- **What UCU changed that matters:** 2.4.9-5B took in co-op fixes contributed from this mod. A guest now loads the host's other campaign (or a switch between Campaign and Career) fresh by itself (`CampaignSessionClient.StartOtherCampaignReload`); when the host leaves a battle by loading a ship save, UCU sends the friends home once the ship is up (`NotifyCombatEnded` -> `ArmUnresolvedReturn`/`PumpUnresolvedReturn`); the host's LOAD from the options menu keeps the party; the host's own co-op battle saves are armed before loading (`ArmCoopSaveAdaptersForSave`). Also a melee soft-lock fix and Mech Painter changes. 2.4.10-5B only shows the painter's camera buttons. `SteamLobby` (invites) has the same fields and methods; every other patch target is checked against the new DLL by `PatchTargetTests`.
+- **What changed here:**
+  - `FollowHostToOtherCampaignPatch` and `GuestsFollowHostOutOfBattlePatch` are removed (with `CoopRules.IsOtherCampaign`, `CoopRules.GuestsHomeAfterUnresolvedBattle` and the `FollowHostAcrossSaves` setting): UCU does both now, and the mod's versions would have pre-empted UCU's other-campaign reload and sent friends a second return to the ship. `PatchTargetTests.UcuFollowsTheHostToAnotherCampaignAndOutOfABattleLeftByLoad` fails if UCU drops them.
+  - `EarlyCoopLoadersPatch` stays: UCU arms the save adapters early only for a battle save that already has its `.coop.json` record; any other battle save gets one from the mod during the load.
+  - `JoinedHostPatch` names `GameBrowser.JoinGame`'s argument type, so the patch-target test can check it (it was reported as "target type not in UCU"); the name-lookup test no longer mistakes the mod's own `PlayerIntents.DrawDots` for a UCU method.
+  - Tests left stale by the v69-v77 changes (the LOG is gone, PLAYERS is PARTY, UCU's chat is the chat) now check the current MANUAL and help text.
+  - `TARGET_VERSION.txt` and mod.json are 2.4.10-5B; NOTES.md has a "UCU 2.4.9-5B and 2.4.10-5B" section.
+- **Still needs a live test:** with two players, (1) the host loads a ship save in the middle of a battle and the friend comes back to the ship once (UCU's return, not two); (2) the host loads another campaign, and a Career save, from the main menu and from the ship, and the friend loads it fresh; (3) the host loads a plain (non co-op) battle save and a friend drops in; (4) a friend joins from a Steam invite at the main menu and is brought in when the host loads a save.
+
 ## SeamlessCoop (2026-12-11)
 - **One mod again:** CampaignCoop, CareerCoop and SkirmishCoop are merged into **SeamlessCoop**. Campaign, Career and Skirmish co-op are all on to start; switch each in **COOP → OPTIONS → MODES** (kept for next time) or with `CampaignCoop`, `CareerCoop`, `SkirmishCoop` in mod.json.
 - Installing it removes the CampaignCoop, CareerCoop and SkirmishCoop folders and keeps their saved choices (ModTek's on/off state).

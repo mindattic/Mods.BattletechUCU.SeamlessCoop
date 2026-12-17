@@ -43,6 +43,6 @@ public class HelpTextTests
     [Test]
     public void EveryonesHelpPointsToTheSkullMenu()
     {
-        foreach (int role in new[] { 1, 2 }) Assert.That(CoopRules.HelpText(role, false), Does.Contain("PLAYERS").And.Contain("LOG"));
+        foreach (int role in new[] { 1, 2 }) Assert.That(CoopRules.HelpText(role, false), Does.Contain("PARTY").And.Contain("SEAMLESS COOP").And.Not.Contain("LOG"));
     }
 }

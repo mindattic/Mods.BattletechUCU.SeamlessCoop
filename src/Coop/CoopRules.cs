@@ -243,17 +243,6 @@ namespace Mods.BattletechUCU.Coop
         }
 
         /// <summary>
-        /// Guest: whether the host's campaign snapshot is for another campaign than the one this game has loaded (the
-        /// host loaded a different save, or went from Campaign to Career): then it must be loaded fresh, not applied
-        /// on top. Unknown ids (empty) are never "other".
-        /// </summary>
-        public static bool IsOtherCampaign(string loadedInstance, bool loadedCareer, string snapshotInstance, bool snapshotCareer)
-        {
-            if (string.IsNullOrEmpty(loadedInstance) || string.IsNullOrEmpty(snapshotInstance)) return false;
-            return !string.Equals(loadedInstance, snapshotInstance, StringComparison.Ordinal) || loadedCareer != snapshotCareer;
-        }
-
-        /// <summary>
         /// Loading a battle save: UCU reopens co-op only if the campaign's co-op record is for this contract and this
         /// host. Otherwise (a single-player battle save, a different battle, or a save the guest made) the mod writes
         /// one, so any battle save opens a co-op session.
@@ -770,21 +759,6 @@ namespace Mods.BattletechUCU.Coop
             if (!guestWatches || args == null) return false;
             string[] f = args.Split(';');
             return f.Length >= 2 && f[0] == "v1" && f[1] == "eventchoose";
-        }
-
-        public enum ShipReturn { Wait, Send, Drop }
-
-        /// <summary>
-        /// The host left a battle without its result (Esc > LOAD of a ship save): UCU sends friends home to the ship only
-        /// after a mission's result (cmp8|return), so they stayed on the battle screen with the ship applied under it
-        /// (played 2026-12-13, MOD7-T63). Once the host is on the ship, send UCU's own return; a battle loaded instead
-        /// (another battle save, RESTART MISSION) brings them along by UCU's rejoin, so nothing is sent; no session, nothing.
-        /// </summary>
-        public static ShipReturn GuestsHomeAfterUnresolvedBattle(bool hosting, bool inBattle, bool shipReady, int friends)
-        {
-            if (!hosting || inBattle) return ShipReturn.Drop;
-            if (!shipReady) return ShipReturn.Wait;
-            return friends > 0 ? ShipReturn.Send : ShipReturn.Drop;
         }
 
         /// <summary>

@@ -20,7 +20,7 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// </summary>
     internal static class SteamIds
     {
-        static readonly Dictionary<string, string> Known = new Dictionary<string, string>();
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Known = new System.Collections.Concurrent.ConcurrentDictionary<string, string>(); // the host's id arrives on the network thread (CoopSync.Receive)
         static readonly Type SteamSocket = AccessTools.TypeByName("BattleTech.Network.SteamSocketEndpoint");
         static readonly FieldInfo Links = SteamSocket == null ? null : AccessTools.Field(SteamSocket, "_links");
         static bool _broken;

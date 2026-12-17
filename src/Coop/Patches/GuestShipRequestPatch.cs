@@ -76,7 +76,10 @@ namespace Mods.BattletechUCU.Coop.Patches
             var session = rosterArgs[1] as NetworkSession;
             string id = parts[1];
             if (!onRoster) { Refuse.Invoke(host, new object[] { session, id, "sender is not on the campaign roster" }); return true; }
-            if (!CoopRules.MayUseShipRequests((int)(CampaignPermission)rosterArgs[2]))
+            // A MechWarrior check-out or check-in changes nothing in the campaign: every friend on the roster may hold one, or
+            // a guest without FullControl edits in the Barracks unseen by the others' check-outs.
+            bool lockOp = CoopRules.TryDecodeShipRequest(parts[3], out string requested, out _) && CoopRules.IsPilotLockOp(requested);
+            if (!lockOp && !CoopRules.MayUseShipRequests((int)(CampaignPermission)rosterArgs[2]))
             {
                 Refuse.Invoke(host, new object[] { session, id, "The host has not given you full control." });
                 return true;

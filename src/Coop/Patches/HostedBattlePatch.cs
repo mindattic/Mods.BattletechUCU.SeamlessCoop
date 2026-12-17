@@ -86,21 +86,50 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// contract can start without the ship ever showing (CONTINUE on the game's pre-mission save), so the ship's auto-host
     /// never ran: host here first (CoopRules.ShouldHostBeforeContract), so the battle is co-op and anyone can join it.
     /// </summary>
+    ///
+    /// The start is held until the host's own session is in (as the restarted contract's launch is): UCU's
+    /// Contract.Accept reports the contract accepted in the same frame, and the session connects about half a second
+    /// after hosting opens. Started at once, UCU marked the contract running (friends refused: "The host is on a
+    /// contract") while HostedBattleIsCoopPatch still saw no host session, so the battle was single player and nobody
+    /// could join it. After 10 s it starts anyway, single player as in UCU.
     [HarmonyPatch(typeof(SimGameState), nameof(SimGameState.StartContract))]
     internal static class HostBeforeContractPatch
     {
-        static void Prefix(SimGameState __instance)
+        static SimGameState _sim;
+        static Contract _contract;
+        static float _since;
+
+        static bool Prefix(SimGameState __instance, Contract contract)
         {
+            if (_contract != null) return false; // already holding this start
             try
             {
-                if (__instance == null || !CoopRules.ShouldHostBeforeContract(CoopCore.Settings.AutoHost, CoopModes.On(__instance.IsCareerMode()),
-                        CampaignPermissions.IsClient, CampaignSessionHost.Active != null)) return;
-                AutoHost.TryHost("contract starting", noWait: true);
+                if (__instance == null || contract == null || !CoopRules.ShouldHostBeforeContract(CoopCore.Settings.AutoHost, CoopModes.On(__instance.IsCareerMode()),
+                        CampaignPermissions.IsClient, CampaignSessionHost.Active != null)) return true;
+                if (!AutoHost.TryHost("contract starting", noWait: true) || CampaignSessionHost.Active == null) return true;
+                if (HostBeforeRestartedContractPatch.HostSessionIn(UnityGameInstance.BattleTechGame)) return true;
+                _sim = __instance; _contract = contract; _since = UnityEngine.Time.unscaledTime;
+                Log.Info("contract start held until the host's session is in, so the battle is co-op and friends can join it");
+                return false;
             }
             catch (Exception e)
             {
                 Log.Error("could not host before the contract; this battle is single player as in UCU", e);
+                return true;
             }
+        }
+
+        /// <summary>Every frame (InvitePatch's tick): start the held contract once the host's session is in, or after 10 s.</summary>
+        internal static void Tick()
+        {
+            if (_contract == null) return;
+            bool ready = HostBeforeRestartedContractPatch.HostSessionIn(UnityGameInstance.BattleTechGame), late = UnityEngine.Time.unscaledTime - _since > 10f;
+            if (!ready && !late) return;
+            SimGameState sim = _sim; Contract contract = _contract;
+            _sim = null; _contract = null;
+            if (!ready) Log.Info("the host's session didn't come in 10 s: this battle starts single player as in UCU");
+            try { sim.StartContract(contract); } // hosting now: this prefix lets it through
+            catch (Exception e) { Log.Error("the held contract start failed", e); }
         }
     }
 
@@ -168,7 +197,10 @@ namespace Mods.BattletechUCU.Coop.Patches
                 else Log.Info("the host's session didn't come in 10 s: this battle launches single player as in UCU");
             }
             catch (Exception e) { Log.Error("could not make the restarted contract co-op; it launches single player", e); }
-            game.LaunchContract(contract, guid);
+            // Caught here: a throw would stop this per-frame step for the rest of the game, and the next held launch would
+            // then never be released (the loading screen up for good).
+            try { game.LaunchContract(contract, guid); }
+            catch (Exception e) { Log.Error("the held contract launch failed", e); }
         }
 
         internal static bool HostSessionIn(GameInstance game)

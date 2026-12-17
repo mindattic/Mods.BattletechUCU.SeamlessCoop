@@ -96,6 +96,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 _countKey = null;
                 _lastSent = null;
                 LanceSplit.UseDefaults(CoopCore.Settings.NewPlayersSpectate);
+                CoopMenu.ForgetColours();
                 Log.Info("seats forgotten: this game is now " + (role == 1 ? "the host" : "a guest"));
             }
             _lastRole = role;

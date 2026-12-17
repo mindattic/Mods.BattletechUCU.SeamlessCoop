@@ -48,7 +48,18 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// </summary>
     internal static class CrewChatView
     {
-        internal static bool Keeping;
+        static bool _keeping;
+        static object _during; // the campaign the replay started in: a kick or drop to the main menu skips EndConversation
+
+        internal static bool Keeping
+        {
+            get
+            {
+                if (_keeping && !ReferenceEquals(_during, BattleTech.UnityGameInstance.BattleTechGame?.Simulation)) _keeping = false;
+                return _keeping;
+            }
+            set { _keeping = value; _during = value ? BattleTech.UnityGameInstance.BattleTechGame?.Simulation : null; }
+        }
     }
 
     [HarmonyPatch(typeof(BattleTech.SimGameConversationManager), nameof(BattleTech.SimGameConversationManager.StartConversation))]

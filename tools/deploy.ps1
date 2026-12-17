@@ -7,7 +7,7 @@
 #   2. Every other folder of this mod in Mods\ (Mods.BattletechUCU.SeamlessCoop.<release> from before MOD7-T47, and the
 #      old mods it replaces and the short-lived SeamlessCoop folder: OldModFolders in the csproj) hands its player data to the new folder and is removed (Shared's
 #      adopt-mod-folders.ps1).
-#   3. Mods\Mods.BattletechUCU.SeamlessCoop is deleted, then the zip is extracted into Mods\. The player's own data in it is put back:
+#   3. The zip is extracted into a work folder in Mods\ first; then Mods\Mods.BattletechUCU.SeamlessCoop is deleted and the new folder put in its place. The player's own data in it is put back:
 #      modstate.json (ModTek's on/off for the mod) and imported\.
 #   4. Checks the installed files are byte for byte the zip's.
 # Steps 2-4 run for each UCU install (MOD7-T101, owner 2026-12-16: "always maintain both versions"): GameDir (UCU 2.x)
@@ -26,7 +26,6 @@ $oldNames = @(@($xml.Project.PropertyGroup.OldModFolders | Where-Object { $_ })[
 $folder = $modName # the folder is always the mod's name, as its DLL (owner, 2026-12-12)
 
 if (Get-Process BattleTech -ErrorAction SilentlyContinue) { Write-Host 'BattleTech is running: close the game first (it holds the mod DLL open).' -ForegroundColor Red; exit 1 }
-if (-not (Test-Path -LiteralPath (Join-Path $GameDir 'Mods'))) { Write-Host "No Mods folder at $(Join-Path $GameDir 'Mods')" -ForegroundColor Red; exit 1 }
 
 if ($NoBuild) { Write-Host '1. Built already (-NoBuild)' }
 else {
@@ -48,24 +47,31 @@ $adopt = Join-Path $repo '..\Mods.BattletechUCU.Shared\tools\adopt-mod-folders.p
 foreach ($name in @($oldNames) + $modName) { & $adopt -ModsDir $mods -ModName $name -Keep $folder }
 
 Write-Host "3. Replacing $target"
-$stash = Join-Path ([IO.Path]::GetTempPath()) ("seamlesscoop-deploy-" + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory $stash | Out-Null
+# A work folder in Mods\ itself: on the game's drive, so folders are moved there, never across drives (Windows
+# PowerShell refuses to move a folder to another drive, and TEMP may be elsewhere). The zip is extracted into it first,
+# so a bad zip or a full disk stops before the installed mod is touched; then the old folder is deleted and the new one
+# put in its place, still nothing left over from an earlier build.
+$work = Join-Path $mods ('.seamlesscoop-deploy-' + [guid]::NewGuid().ToString('N'))
+$keep = Join-Path $work 'keep'
+New-Item -ItemType Directory $keep | Out-Null
 try {
+    Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $work 'new') -Force
+    $fresh = Join-Path $work "new\$folder"
+    if (-not (Test-Path -LiteralPath $fresh)) { throw "the zip did not hold the folder $folder" }
+    Write-Host '   zip extracted'
     foreach ($item in 'modstate.json', 'imported') {
         $p = Join-Path $target $item
-        if (Test-Path -LiteralPath $p) { Move-Item -LiteralPath $p -Destination (Join-Path $stash $item); Write-Host "   kept $item" }
+        if (Test-Path -LiteralPath $p) { Move-Item -LiteralPath $p -Destination (Join-Path $keep $item); Write-Host "   kept $item" }
     }
     if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force; Write-Host '   old folder deleted' }
-    Expand-Archive -LiteralPath $zip -DestinationPath $mods -Force
-    if (-not (Test-Path -LiteralPath $target)) { throw "the zip did not hold the folder $folder" }
-    Write-Host '   zip extracted'
+    Move-Item -LiteralPath $fresh -Destination $target
 }
 finally {
-    foreach ($item in Get-ChildItem -LiteralPath $stash -Force) {
+    foreach ($item in Get-ChildItem -LiteralPath $keep -Force) {
         New-Item -ItemType Directory -Force $target | Out-Null
         Move-Item -LiteralPath $item.FullName -Destination (Join-Path $target $item.Name) -Force
     }
-    Remove-Item -LiteralPath $stash -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 Write-Host '4. Checking'
@@ -87,9 +93,10 @@ Write-Host "Deployed: $target is $($zips[0].Name)'s $folder" -ForegroundColor Gr
 return $true
 }
 
-$failed = 0
+$failed = 0; $done = 0
 foreach ($game in @($GameDir, $Game3Dir) | Where-Object { $_ } | Select-Object -Unique) {
     if (-not (Test-Path -LiteralPath (Join-Path $game 'Mods'))) { Write-Host "== $game`n   no UCU install with a Mods folder here: skipped"; continue }
-    if ((Install-Into $game | Select-Object -Last 1) -ne $true) { $failed++ } # the function's last output is its result
+    if ((Install-Into $game | Select-Object -Last 1) -ne $true) { $failed++ } else { $done++ } # the function's last output is its result
 }
+if ($done -eq 0 -and $failed -eq 0) { Write-Host "No Mods folder in $GameDir or $Game3Dir" -ForegroundColor Red; exit 1 }
 if ($failed -gt 0) { exit 1 }

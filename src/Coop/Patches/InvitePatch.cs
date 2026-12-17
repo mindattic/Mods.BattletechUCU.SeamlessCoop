@@ -44,6 +44,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             ("main menu lobby", MainMenuLobby),
             ("waiting room", WaitingRoom.Tick),
             ("held contract launch", g => HostBeforeRestartedContractPatch.Tick()),
+            ("held contract start", g => HostBeforeContractPatch.Tick()),
             ("auto-host", g => { if (g.Simulation != null && g.Combat == null) AutoHost.Tick(g.Simulation); }),
             ("guest wait", g => GuestWait.Tick()),
             ("address rejoin", g => GuestWait.PumpAddressRejoin()),
@@ -329,7 +330,12 @@ namespace Mods.BattletechUCU.Coop.Patches
             PendingHost.SetValue(null, Host); // SteamLobby.PumpJoin probes it again on the next frame
         }
 
-        internal static void Joined() { Host = 0; Address = null; _retryAt = default(DateTime); _told = false; LeaveLobby(); }
+        internal static void Joined()
+        {
+            Host = 0; Address = null; _retryAt = default(DateTime); _told = false;
+            _rejoinAddress = null; _rejoinBrowserOpened = false; // a pending address rejoin ends too: never probed later by itself
+            LeaveLobby();
+        }
 
         /// <summary>STOP WAITING: forget the host, including a probe SteamLobby has queued.</summary>
         internal static void Stop()

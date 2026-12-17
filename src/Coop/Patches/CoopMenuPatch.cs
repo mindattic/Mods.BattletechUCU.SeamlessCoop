@@ -36,6 +36,14 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         internal static void ReplaceColours(Dictionary<string, int> colours) => Colours = new Dictionary<string, int>(colours, StringComparer.Ordinal);
 
+        /// <summary>This game became host or guest (Seats.ForgetOnNewRole): the other host's colours go, and a host reads its
+        /// own saved picks again, so it never hands out, or saves over its own, the colours of the host it last joined.</summary>
+        internal static void ForgetColours()
+        {
+            Colours = new Dictionary<string, int>(StringComparer.Ordinal);
+            _coloursLoaded = false;
+        }
+
         internal static string LocalId => UnityGameInstance.BattleTechGame?.ProfileManager?.ActiveSession?.ID ?? "LOCAL";
 
         static List<CoopRules.SessionPlayer> _players;
@@ -47,12 +55,14 @@ namespace Mods.BattletechUCU.Coop.Patches
         /// </summary>
         internal static List<CoopRules.SessionPlayer> Players()
         {
-            if (_players == null || !_playersAge.IsRunning || _playersAge.ElapsedMilliseconds > 1000)
+            // A local: PlayersChanged may null the field from the network thread (CoopSync.Receive) between the two reads.
+            List<CoopRules.SessionPlayer> players = _players;
+            if (players == null || !_playersAge.IsRunning || _playersAge.ElapsedMilliseconds > 1000)
             {
-                _players = BuildPlayers();
+                _players = players = BuildPlayers();
                 _playersAge.Restart();
             }
-            return _players;
+            return players;
         }
 
         /// <summary>Someone joined or left, or Impersonate Player changed: list again now.</summary>
@@ -342,6 +352,9 @@ namespace Mods.BattletechUCU.Coop.Patches
             SimGameState sim = game?.Simulation;
             if (sim == null || game.Combat != null || CampaignSessionHost.Active != null || CampaignPermissions.IsClient) return CampaignSessionHost.Active != null;
             if (!CoopModes.On(sim.IsCareerMode())) return false; // that mode's co-op is off (mod.json)
+            // The host's campaign left on screen after a kick or drop is never hosted from here, by any path (MOD7-T83):
+            // STEAM INVITE, a contract starting, a callsign chosen.
+            if (ReferenceEquals(sim, _guestsCopy)) { Log.Info("not hosting (" + why + "): this campaign is the host's copy from the last session"); return false; }
             if (!noWait && (sim.TravelState == SimGameTravelStatus.TRANSITION_ANIMATING || sim.IsTransitionAnimating())) return false;
             if (!ProfileReady(why, noWait)) return false;
             try

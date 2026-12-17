@@ -48,7 +48,10 @@ foreach ($big in 'BattleTech_Data', 'ModSupport') {
 # The small folders and the files beside the exe (doorstop, UnityPlayer, ...): copied.
 foreach ($small in 'D3D12', 'MechPainter', 'MonoBleedingEdge') {
     $src = Join-Path $GameDir $small
-    if (Test-Path $src) { robocopy $src (Join-Path $CopyDir $small) /MIR /NFL /NDL /NJH /NJS /NP | Out-Null }
+    if (Test-Path $src) {
+        robocopy $src (Join-Path $CopyDir $small) /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "Copying $small failed (robocopy $LASTEXITCODE)" }
+    }
 }
 Get-ChildItem $GameDir -File -Force | Where-Object { $_.Extension -notin '.log', '.old' } | Copy-Item -Destination $CopyDir -Force
 

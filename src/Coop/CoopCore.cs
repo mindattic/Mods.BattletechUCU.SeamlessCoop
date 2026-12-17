@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using Mods.BattletechUCU.Shared;
@@ -30,6 +31,17 @@ namespace Mods.BattletechUCU.Coop
                 var a = (AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(_assembly, typeof(AssemblyInformationalVersionAttribute));
                 return a?.InformationalVersion ?? _assembly.GetName().Version.ToString();
             }
+        }
+
+        /// <summary>The build ("v118"): the first line of the version.txt the package puts beside the DLL; "" when it isn't there.</summary>
+        public static string BuildLine()
+        {
+            try
+            {
+                string file = ModDirectory == null ? null : Path.Combine(ModDirectory, "version.txt");
+                return file != null && File.Exists(file) ? (File.ReadAllLines(file).FirstOrDefault() ?? "").Trim() : "";
+            }
+            catch (Exception e) { Log.Error("could not read version.txt", e); return ""; }
         }
 
         /// <summary>Called by SeamlessCoop's Main.Init. <paramref name="modName"/> is the mod's full name (its folder,

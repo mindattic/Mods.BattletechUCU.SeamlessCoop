@@ -38,6 +38,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                 object info = Traverse.Create(message).Property("GameInfo").GetValue(); // a NetworkGameInfo (BattleTech.Common, not referenced: read by name)
                 if (info == null) return true;
                 Type browser = __instance.GetType();
+                // Campaign mode only: outside it (Skirmish) UCU lists every announcement, and Skirmish is left as UCU has it.
+                if (!(AccessTools.Field(browser, "_campaignMode")?.GetValue(__instance) is bool campaign) || !campaign) return true;
                 _isProbeReply = _isProbeReply ?? AccessTools.Method(browser, "IsProbeReply");
                 if (_isProbeReply != null && _isProbeReply.Invoke(__instance, new object[] { info }) is bool probe && probe) return true;
                 _list = _list ?? AccessTools.Field(browser, "_gameListView");

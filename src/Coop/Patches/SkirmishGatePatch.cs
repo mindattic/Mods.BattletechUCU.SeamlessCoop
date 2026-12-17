@@ -23,6 +23,8 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 var contract = (message as ReportContractAcceptedMessage)?.acceptedContract;
                 if (contract == null || !contract.ContractTypeValue.IsSkirmish) return true;
+                // Only while the party's campaign session is up; otherwise the skirmish (UCU's own skirmish co-op too) is UCU's.
+                if (BattleTech.Network.Server.CampaignSessionHost.Active == null && !BattleTech.Network.CampaignPermissions.IsClient) return true;
                 Log.Info("skirmish accepted: played alone (SeamlessCoop leaves Skirmish to UCU)");
                 return false;
             }

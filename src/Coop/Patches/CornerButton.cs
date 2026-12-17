@@ -284,7 +284,12 @@ namespace Mods.BattletechUCU.Coop.Patches
                 GUI.depth = -50;
                 if (DrawIcon(Area)) SeamlessCoopScreen.Toggle();
             }
-            catch (Exception e) { _failed = true; enabled = false; Log.Error("the corner button failed and is off for this session", e); }
+            catch (Exception e)
+            {
+                _failed = true; enabled = false;
+                try { Drop(); } catch (Exception) { } // the copied button goes too: never left on screen, still opening the window
+                Log.Error("the corner button failed and is off for this session", e);
+            }
         }
 
         /// <summary>Draws the icon in r as the game's corner buttons look (dim until pointed at); true on a left click.</summary>

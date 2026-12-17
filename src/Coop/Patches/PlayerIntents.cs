@@ -424,6 +424,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                 Matrix4x4 matrix = GUI.matrix;
                 Color colour = GUI.color;
                 GUI.matrix = Matrix4x4.identity;
+                try
+                {
                 float pulse = 1f + Pulse * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI / PulseSeconds);
                 foreach (var kv in Targets.OrderBy(k => k.Value.Owner, StringComparer.Ordinal).ToList())
                 {
@@ -444,8 +446,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                     GUI.color = new Color(rgb[0], rgb[1], rgb[2], 1f);
                     GUI.DrawTexture(new Rect(sp.x - side / 2f, Screen.height - sp.y - side / 2f, side, side), AimTexture, ScaleMode.ScaleToFit, true);
                 }
-                GUI.color = colour;
-                GUI.matrix = matrix;
+                }
+                finally { GUI.color = colour; GUI.matrix = matrix; } // restored after an error too: the rest of the frame draws at its own scale
             }
             catch (Exception e) { _targetsFailed = true; Log.Error("aim markers turned off: others' targets aren't shown", e); }
         }

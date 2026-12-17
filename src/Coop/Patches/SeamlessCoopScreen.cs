@@ -27,6 +27,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         bool _open;
         string _tab = "PARTY";
         string _openedOn;
+        float _openedAt;
         GameObject _catcher;
         GUIStyle _title, _tabStyle, _tabOn, _button;
         int _font;
@@ -71,6 +72,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 PlayersOverlay.CancelDrag();
                 _instance._open = true;
                 _instance._openedOn = PlayersOverlay.ScreenKey;
+                _instance._openedAt = Time.unscaledTime;
                 Log.Info("SEAMLESS COOP opened on " + _instance._tab);
             }
             catch (Exception e) { Log.Error("could not open SEAMLESS COOP", e); }
@@ -94,6 +96,9 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 GameInstance game = UnityGameInstance.BattleTechGame;
+                // The screen key is refreshed only every half second: in the first moments a change is the key catching up
+                // with the screen the window was opened on, not a new screen.
+                if (PlayersOverlay.ScreenKey != _openedOn && Time.unscaledTime - _openedAt < 1.5f) _openedOn = PlayersOverlay.ScreenKey;
                 if (!Allowed(game) || PlayersOverlay.ScreenKey != _openedOn || GamePopupUp()) { Close(); return; } // a game popup (an invite notice) shows, not hidden under the window
                 Catch(true);
                 CoopLook.Begin();

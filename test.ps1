@@ -13,8 +13,10 @@ $shared = Join-Path (Split-Path $PSScriptRoot -Parent) 'Mods.BattletechUCU.Share
 $code = $LASTEXITCODE
 if ($Game3Dir -and (Test-Path -LiteralPath (Join-Path $Game3Dir 'Managed\Assembly-CSharp.dll'))) {
     Write-Host "Checking against UCU 3.x: $Game3Dir"
+    $before = $env:UCU_DIR
     $env:UCU_DIR = $Game3Dir
     dotnet test (Join-Path $PSScriptRoot 'tests') -nologo --filter "FullyQualifiedName~PatchTargetTests|FullyQualifiedName~InviteFlowTests"
     if ($LASTEXITCODE -ne 0 -and $code -eq 0) { $code = $LASTEXITCODE }
+    $env:UCU_DIR = $before
 }
 exit $code

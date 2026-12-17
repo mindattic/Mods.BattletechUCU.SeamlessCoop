@@ -14,7 +14,7 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// </summary>
     internal static class CoopHelp
     {
-        static CombatGameState _shownFor;
+        static readonly WeakReference _shownFor = new WeakReference(null); // weak: the battle ended is never kept in memory
         static readonly System.Reflection.MethodInfo AddButton = AccessTools.Method(typeof(GenericPopupBuilder), "AddButton");
 
         internal static void Show(string title, string body)
@@ -37,12 +37,12 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 CombatGameState combat = UnityGameInstance.BattleTechGame?.Combat;
-                if (combat == null || ReferenceEquals(combat, _shownFor)) return;
+                if (combat == null || ReferenceEquals(combat, _shownFor.Target)) return;
                 int role;
                 if (combat.NetworkGameInstance != null && combat.NetworkGameInstance.IsCoopCombat)
                     role = CampaignSessionHost.Active != null ? 1 : Math.Max(2, Seats.NumberOf(CoopMenu.LocalId));
                 else return;
-                _shownFor = combat;
+                _shownFor.Target = combat;
                 bool waiting = role == 1 && Player2Seat.IsOpen(CampaignSessionHost.Active) && FixedLanceSplitPatch.ClientCount(CampaignSessionHost.Active) == 0;
                 if (waiting)
                 {

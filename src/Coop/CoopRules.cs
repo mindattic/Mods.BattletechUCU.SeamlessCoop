@@ -376,8 +376,9 @@ namespace Mods.BattletechUCU.Coop
                  + b + "Afterwards every Mech, with its damage, its MechWarrior and the salvage, comes home to the host's company, whoever played it."),
                 ("THE SHIP",
                  b + "Everyone has every ship screen: Mech Bay and Mech Lab, Store, Barracks, Engineering, the Star Map and contracts.\n"
-                 + b + "UCU keeps two players from editing the same Mech: the second to open it sees it read-only, and parts one player is fitting can't be taken by another.\n"
-                 + b + "Everyone sees the conversations, videos and events; only the host picks the answers."),
+                 + b + "One player at a time edits a Mech or a MechWarrior: the second to open it sees it read-only, and the Mech Bay and Barracks show who has it (P2 EDITING). Parts one player is fitting can't be taken by another.\n"
+                 + b + "Everyone sees the conversations, videos and events; only the host picks the answers. A friend's click on an answer marks it with a square in their colour.\n"
+                 + b + "A story video ends early only when everyone watching presses ESC; a line under it says who it waits for."),
                 ("SETTINGS AND CHEATS",
                  b + "Anyone may save, into their own folder. Who controls which slot lasts until the game closes.\n"
                  + b + "OPTIONS: TEXT SIZE, YOUR COLOUR, SKIP INTROS.\n"
@@ -1452,6 +1453,16 @@ namespace Mods.BattletechUCU.Coop
             string rest = payload.Substring(head.Length);
             int bar = rest.IndexOf('|');
             return bar < 0 ? new[] { rest, "" } : new[] { rest.Substring(0, bar), rest.Substring(bar + 1) };
+        }
+
+        /// <summary>The version the host and guest compare (hello): the build and the UCU release, "v118 (2.4.10-5B)" (the
+        /// release alone matched across every build made for one UCU release); "v2.4.10-5B" when version.txt is missing.
+        /// '|' can't be in it.</summary>
+        public static string CoopVersionLabel(string release, string versionTxtFirstLine)
+        {
+            string build = (versionTxtFirstLine ?? "").Trim().Replace('|', '/');
+            string ucu = (release ?? "").Replace('|', '/');
+            return build.Length == 0 ? "v" + ucu : build + " (" + ucu + ")";
         }
 
         /// <summary>The guest's warning when the host runs another version of this mod (null when they match).</summary>

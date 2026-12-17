@@ -22,7 +22,11 @@ namespace Mods.BattletechUCU.Coop.Patches
         {
             if (!CoopRules.IsWireText(body)) return body;
             try { return CampaignWireText.Localized(body); }
-            catch (Exception) { return CampaignWireText.English(body); }
+            catch (Exception)
+            {
+                try { return CampaignWireText.English(body); }
+                catch (Exception) { return body; } // never let a prefix stop the game's popup from showing
+            }
         }
     }
 

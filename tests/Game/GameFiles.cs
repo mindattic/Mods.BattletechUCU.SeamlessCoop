@@ -26,14 +26,15 @@ public static class GameFiles
     public static string ModDll => Environment.GetEnvironmentVariable("MOD_DLL")
         ?? Path.Combine(RepoRoot, "bin", "Release", ModName + ".dll");
 
-    public static string GameDll
-    {
-        get
-        {
-            string dir = Environment.GetEnvironmentVariable("UCU_DIR") ?? @"D:\Games\Steam\steamapps\common\BATTLETECH-UCU";
-            return Path.Combine(dir, "BattleTech_Data", "Managed", "Assembly-CSharp.dll");
-        }
-    }
+    /// <summary>The UCU install checked: UCU_DIR, else the 2.x install. UCU_DIR may name a 3.x install (MOD7-T96).</summary>
+    public static string UcuDir => Environment.GetEnvironmentVariable("UCU_DIR") ?? @"D:\Games\Steam\steamapps\common\BATTLETECH-UCU";
+
+    /// <summary>UCU 3.x (Unity 7, CoreCLR): its game code is in Managed\ at the game root; 2.x keeps it in BattleTech_Data\Managed.</summary>
+    public static bool Is3x => Directory.Exists(Path.Combine(UcuDir, "Managed")) && Directory.Exists(Path.Combine(UcuDir, "CoreCLR"));
+
+    public static string GameDll => Is3x
+        ? Path.Combine(UcuDir, "Managed", "Assembly-CSharp.dll")
+        : Path.Combine(UcuDir, "BattleTech_Data", "Managed", "Assembly-CSharp.dll");
 
     public static string Missing =>
         !File.Exists(ModDll) ? "built mod not found at " + ModDll + " (build it with its build.ps1, or set MOD_REPO / MOD_DLL)"

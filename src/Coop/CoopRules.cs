@@ -319,6 +319,22 @@ namespace Mods.BattletechUCU.Coop
         /// v{bucuVersion}'"): the UCU release this build is for.</summary>
         public static string ManualTitle(string version) => "Seamless Coop v" + version;
 
+        /// <summary>The game's release from its build-label.txt: the first line, trimmed ("2.4.10-5B").</summary>
+        public static string ReleaseFromLabel(string label)
+        {
+            if (string.IsNullOrEmpty(label)) return "";
+            int end = label.IndexOfAny(new[] { '\r', '\n' });
+            return (end >= 0 ? label.Substring(0, end) : label).Trim();
+        }
+
+        /// <summary>The start-up log line naming the UCU line (MOD7-T96): "UcuLine: 2.x (2.4.10-5B, Mono)" or
+        /// "UcuLine: 3.x (3.0.3-1B, CoreCLR)". Mono is UCU 2.x; anything else is 3.x.</summary>
+        public static string UcuLineText(bool mono, string release) =>
+            "UcuLine: " + (mono ? "2.x" : "3.x") + " (" + (string.IsNullOrEmpty(release) ? "release unknown" : release) + ", " + (mono ? "Mono" : "CoreCLR") + ")";
+
+        /// <summary>Whether a patch class marked for a UCU line (2 or 3; 0 = unmarked, both) applies to the line running.</summary>
+        public static bool PatchFitsLine(int markedLine, bool is2x) => markedLine == 0 || markedLine == (is2x ? 2 : 3);
+
         /// <summary>
         /// The MANUAL (owner, 2026-12-12: rewritten to match the mod as it is; "teach the player from screen 1 how to use the
         /// mod"): the MANUAL tab of SEAMLESS COOP (owner, 2026-12-16, MOD7-T100: no more popups, no SKIP MANUAL), one section

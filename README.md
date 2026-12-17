@@ -169,6 +169,7 @@ From v50 (owner, 2026-12-12) every build is numbered by its commit: v50 is the r
 
 ### 2.4.10-5B
 
+- **v117** (2026-12-16): one DLL for UCU 2.x and 3.x (Unity 7): the log names the line and release at start-up, and the others' planned move dots are drawn in 3.x's moved UI pass too.
 - **v116** (2026-12-16): the MANUAL is a tab of SEAMLESS COOP (BACK and NEXT, page 1 again each time the tab is picked) instead of popups; SKIP MANUAL and OPEN MANUAL are gone, and nothing of the mod's opens by itself at the main menu.
 - **v114** (2026-12-16): built for UCU 2.4.10-5B. UCU 2.4.9-5B took in two of the mod's co-op fixes: friends load the host's other campaign fresh, and friends follow the host to the ship when the host loads a ship save in the middle of a battle. The mod's own versions of both are removed (UCU's run instead), with the `FollowHostAcrossSaves` setting; a test fails if UCU ever drops them. The tests left stale by v69-v77 (the LOG and PLAYERS that became PARTY) are brought up to date.
 

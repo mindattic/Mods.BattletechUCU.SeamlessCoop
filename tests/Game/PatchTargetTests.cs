@@ -34,7 +34,7 @@ public class PatchTargetTests
         string managed = Path.GetDirectoryName(GameFiles.GameDll);
         // ModTek's HarmonyX first: the game's own Managed folder carries an old 0Harmony 1.2 without the attribute
         // constructors the mod uses (a getter patch's [HarmonyPatch(typeof(T), "Name", MethodType.Getter)] then reads as bare).
-        string modTek = Path.Combine(managed, "..", "..", "Mods", "ModTek", "lib");
+        string modTek = Path.Combine(GameFiles.UcuDir, "Mods", "ModTek", "lib");
         if (Directory.Exists(modTek)) resolver.AddSearchDirectory(modTek);
         resolver.AddSearchDirectory(managed);
         return new ReaderParameters { AssemblyResolver = resolver };
@@ -43,12 +43,16 @@ public class PatchTargetTests
     static ModuleDefinition Mod => Modules.Value.mod;
     static ModuleDefinition Game => Modules.Value.game;
 
-    static IEnumerable<(TypeDefinition patch, TypeDefinition targetType, string methodName)> Patches()
+    /// <summary>The mod's patch classes: by default those for the UCU line checked (ForUcu(2)/ForUcu(3) mark a patch
+    /// for one line, MOD7-T99); allLines for every class.</summary>
+    static IEnumerable<(TypeDefinition patch, TypeDefinition targetType, string methodName)> Patches(bool allLines = false)
     {
         foreach (TypeDefinition t in Mod.Types.SelectMany(AllTypes))
         {
             CustomAttribute a = t.CustomAttributes.FirstOrDefault(c => c.AttributeType.Name == "HarmonyPatch");
             if (a == null) continue;
+            CustomAttribute only = t.CustomAttributes.FirstOrDefault(c => c.AttributeType.Name == "ForUcuAttribute");
+            if (!allLines && only != null && (int)only.ConstructorArguments[0].Value != (GameFiles.Is3x ? 3 : 2)) continue;
             if (a.ConstructorArguments.Count == 0)
             {
                 // [HarmonyPatch] + TargetMethod() => AccessTools.Method(AccessTools.TypeByName("Type"), "Method"): a Unity type reached by name.
@@ -98,7 +102,7 @@ public class PatchTargetTests
     [Test]
     public void TheModHasTheExpectedPatches()
     {
-        string[] names = Patches().Select(p => p.patch.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        string[] names = Patches(allLines: true).Select(p => p.patch.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
         Assert.That(names, Is.EqualTo(new[]
         {
             "AnyBattleSaveOpensCoopPatch", "CoopHelpPatch", "BindLoadedLancePatch",
@@ -133,7 +137,7 @@ public class PatchTargetTests
             // 2026-12-15: what each player is preparing, over their portraits (MOD7-T71)
             "IntentSelectionPatch", "IntentHostPatch",
             // 2026-12-15: the intent label in the portrait name's font (MOD7-T73); the others' move dots in the game's UI pass (MOD7-T78)
-            "PortraitIntentPatch", "MoveDotDrawPatch", "IdleReticlePatch",
+            "PortraitIntentPatch", "MoveDotDrawPatch", "MoveDotDrawUcu3Patch", "IdleReticlePatch",
             // 2026-12-16: the Mech Bay shows who is editing a Mech (UCU's Mech Lab locks, MOD7-T81)
             "MechBayLockRowPatch", "HostScrapClaimPatch", "GuestScrapClaimPatch",
             // 2026-12-16: a guest's Mech Lab closes cleanly and isn't covered by the ship's panels (MOD7-T83)

@@ -78,6 +78,7 @@ namespace Mods.BattletechUCU.Coop
                      + " ShowCoopHelp=" + Settings.ShowCoopHelp
                      + " GuestFullAccess=" + Settings.GuestFullAccess
                      + " SplitByPlayers=" + Settings.SplitByPlayers);
+            Log.Info(UcuLine.Describe());
 
             try
             {
@@ -88,6 +89,9 @@ namespace Mods.BattletechUCU.Coop
                 foreach (Type t in AccessTools.GetTypesFromAssembly(_assembly))
                 {
                     if (t.GetCustomAttributes(typeof(HarmonyPatch), false).Length == 0) continue;
+                    // A patch for the other UCU line (ForUcu: 2.x and 3.x differ there) is left out.
+                    var only = (ForUcuAttribute)Attribute.GetCustomAttribute(t, typeof(ForUcuAttribute));
+                    if (!CoopRules.PatchFitsLine(only?.Line ?? 0, UcuLine.Is2x)) continue;
                     try { harmony.CreateClassProcessor(t).Patch(); applied++; }
                     catch (Exception pe) { failed++; Log.Error("patch " + t.Name + " failed; the game runs without that one change", pe); }
                 }

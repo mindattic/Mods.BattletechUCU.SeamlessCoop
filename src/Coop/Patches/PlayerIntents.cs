@@ -524,29 +524,37 @@ namespace Mods.BattletechUCU.Coop.Patches
     }
 
     /// <summary>
-    /// The others' move dots go into the game's own UI pass (ElementManager.RefreshCommandBufferInt draws the movement dots
-    /// into a temporary target, then its outline filter blits it to the screen): one call, PlayerIntents.DrawDots, right after
-    /// the last of the game's dot draws (the last DrawMeshInstanced), so the dots are drawn and outlined as the game's own.
+    /// The others' move dots go into the game's own UI pass (UCU 2.x: ElementManager.RefreshCommandBufferInt draws the
+    /// movement dots into a temporary target, then its outline filter blits it to the screen): one call, PlayerIntents.DrawDots,
+    /// right after the last of the game's dot draws (the last DrawMeshInstanced), so the dots are drawn and outlined as the
+    /// game's own. UCU 3.x moved that pass into ElementManager.RecordCommands(cmd, ...), which draws into its cmd argument:
+    /// MoveDotDrawUcu3Patch (MOD7-T99).
     /// </summary>
+    [ForUcu(2)]
     [HarmonyPatch(typeof(BattleTech.Rendering.UI.ElementManager), "RefreshCommandBufferInt")]
     internal static class MoveDotDrawPatch
     {
-        static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+        static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+            AfterLastDotDraw(instructions, new[]
+            {
+                new CodeInstruction(OpCodes.Ldarg_0),
+                new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(BattleTech.Rendering.UI.ElementManager), "_uiCommandBuffer")),
+            });
+
+        /// <summary>Inserts loadBuffer + PlayerIntents.DrawDots(buffer) after the last CommandBuffer.DrawMeshInstanced.</summary>
+        internal static IEnumerable<CodeInstruction> AfterLastDotDraw(IEnumerable<CodeInstruction> instructions, CodeInstruction[] loadBuffer)
         {
             var codes = instructions.ToList();
             MethodInfo instanced = AccessTools.Method(typeof(UnityEngine.Rendering.CommandBuffer), "DrawMeshInstanced",
                 new[] { typeof(Mesh), typeof(int), typeof(Material), typeof(int), typeof(Matrix4x4[]), typeof(int) });
-            FieldInfo buffer = AccessTools.Field(typeof(BattleTech.Rendering.UI.ElementManager), "_uiCommandBuffer");
             int last = codes.FindLastIndex(c => c.Calls(instanced));
-            if (last < 0 || buffer == null || last + 1 >= codes.Count)
+            if (last < 0 || loadBuffer.Any(c => c.operand == null && c.opcode == OpCodes.Ldfld) || last + 1 >= codes.Count)
             {
                 Log.Error("move dots: the game's UI pass has changed; others' planned spots aren't shown");
                 return codes;
             }
-            var call = new List<CodeInstruction>
+            var call = new List<CodeInstruction>(loadBuffer)
             {
-                new CodeInstruction(OpCodes.Ldarg_0),
-                new CodeInstruction(OpCodes.Ldfld, buffer),
                 new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(PlayerIntents), nameof(PlayerIntents.DrawDots))),
             };
             // The game's "if (no dangerous dots)" jumps to the next instruction: it lands on the call instead.
@@ -555,6 +563,16 @@ namespace Mods.BattletechUCU.Coop.Patches
             codes.InsertRange(last + 1, call);
             return codes;
         }
+    }
+
+    /// <summary>UCU 3.x (MOD7-T99): the same UI pass, now ElementManager.RecordCommands(CommandBuffer cmd, Camera camera,
+    /// RenderTexture target, bool urpMode, List&lt;BTUIDecal&gt; fallbackUiDecals), drawing into cmd (argument 1).</summary>
+    [ForUcu(3)]
+    [HarmonyPatch(typeof(BattleTech.Rendering.UI.ElementManager), "RecordCommands")]
+    internal static class MoveDotDrawUcu3Patch
+    {
+        static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+            MoveDotDrawPatch.AfterLastDotDraw(instructions, new[] { new CodeInstruction(OpCodes.Ldarg_1) });
     }
 
     /// <summary>

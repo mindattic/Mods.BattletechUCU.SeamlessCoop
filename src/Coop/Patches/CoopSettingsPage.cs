@@ -140,7 +140,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             GUI.Label(textArea, text, _page);
 
             float by = area.yMax - rowH;
-            GUI.Label(new Rect(area.x + bw, by, area.width - 2 * bw, rowH), CoopRules.ManualTitle(CoopCore.ModVersion), _dim);
+            GUI.Label(new Rect(area.x + bw, by, area.width - 2 * bw, rowH), CoopRules.ManualTitle(string.IsNullOrEmpty(UcuLine.Release) ? CoopCore.ModVersion : UcuLine.Release), _dim); // the release running (2.x or 3.x)
             if (ManualPage > 0)
             {
                 var back = new Rect(area.x, by + 2, bw, rowH - 4);

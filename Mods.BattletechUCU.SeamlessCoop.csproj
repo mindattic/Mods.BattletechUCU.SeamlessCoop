@@ -17,10 +17,12 @@
        goes straight into the game's Mods folder and replaces the last one; the zip is named
        Mods.BattletechUCU.SeamlessCoop.v<build>.zip (MOD7-T48). The build is the commit number this build belongs to:
        the commits so far, plus one while there are uncommitted changes (they become the next commit). Commit 50 was v50;
-       each commit is one more. dist\ holds only the newest zip. The folder carries version.txt: line 1 v<build>, line 2 the UCU release it was built for.
+       each commit is one more. dist\ holds only the newest zip. The folder carries version.txt: line 1 v<build>, line 2 the UCU 2.x release it was built for, line 3 the UCU 3.x release it is checked against (MOD7-T101).
        Shared's Package step runs first (its zip is replaced). -->
   <PropertyGroup>
     <CoopFolder>$(ModName)</CoopFolder>
+    <!-- TARGET_VERSION.txt's second line: the UCU 3.x release (MOD7-T96). -->
+    <Ucu3Release>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\TARGET_VERSION.txt')), '^[^\r\n]*\r?\n([^\r\n#]+)').Groups[1].Value.Trim())</Ucu3Release>
   </PropertyGroup>
   <Target Name="CoopBuildNumber">
     <Exec Command="git rev-list --count HEAD" ConsoleToMSBuild="true" StandardOutputImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)" IgnoreExitCode="true">
@@ -48,8 +50,9 @@
     <RemoveDir Directories="$(CoopStage)" />
     <Copy SourceFiles="@(CoopFiles)" DestinationFolder="$(CoopStage)\$(CoopFolder)" />
     <Copy SourceFiles="@(CoopData)" DestinationFiles="@(CoopData->'$(CoopStage)\$(CoopFolder)\data\%(RecursiveDir)%(Filename)%(Extension)')" />
-    <!-- version.txt (owner, 2026-12-12, MOD7-T48): line 1 the build (v50), line 2 the UCU release it was built for (2.4.7-5B). -->
-    <WriteLinesToFile File="$(CoopStage)\$(CoopFolder)\version.txt" Lines="v$(CoopBuild);$(UcuRelease)" Overwrite="true" />
+    <!-- version.txt (owner, 2026-12-12, MOD7-T48): line 1 the build (v50), line 2 the UCU 2.x release it was built for
+         (2.4.7-5B), line 3 the UCU 3.x release (MOD7-T101). -->
+    <WriteLinesToFile File="$(CoopStage)\$(CoopFolder)\version.txt" Lines="v$(CoopBuild);$(UcuRelease);$(Ucu3Release)" Overwrite="true" />
     <Delete Files="@(CoopOldZips)" />
     <ZipDirectory SourceDirectory="$(CoopStage)" DestinationFile="$(CoopZip)" Overwrite="true" />
     <Message Importance="high" Text="SeamlessCoop zip: $(CoopZip) (folder $(CoopFolder), build v$(CoopBuild))" />

@@ -10,9 +10,13 @@
 #   3. Mods\Mods.BattletechUCU.SeamlessCoop is deleted, then the zip is extracted into Mods\. The player's own data in it is put back:
 #      modstate.json (ModTek's on/off for the mod) and imported\.
 #   4. Checks the installed files are byte for byte the zip's.
+# Steps 2-4 run for each UCU install (MOD7-T101, owner 2026-12-16: "always maintain both versions"): GameDir (UCU 2.x)
+# and Game3Dir (UCU 3.x, Unity 7), the same zip in both; an install that isn't there is skipped; -Game3Dir '' leaves 3.x out.
 #
-# The game must be closed (it holds the DLL open). Run:  powershell -File tools\deploy.ps1 [-GameDir <UCU folder>] [-NoBuild]
-param([string]$GameDir = 'D:\Games\Steam\steamapps\common\BATTLETECH-UCU', [switch]$NoBuild)
+# The games must be closed (they hold the DLL open). Run:  powershell -File tools\deploy.ps1 [-GameDir <UCU 2.x folder>] [-Game3Dir <UCU 3.x folder>] [-NoBuild]
+param([string]$GameDir = 'D:\Games\Steam\steamapps\common\BATTLETECH-UCU',
+      [string]$Game3Dir = 'D:\Games\Steam\steamapps\common\BATTLETECH-UCU-U7',
+      [switch]$NoBuild)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $proj = Join-Path $repo 'Mods.BattletechUCU.SeamlessCoop.csproj'
@@ -20,11 +24,9 @@ $proj = Join-Path $repo 'Mods.BattletechUCU.SeamlessCoop.csproj'
 $modName = @($xml.Project.PropertyGroup.ModName | Where-Object { $_ })[0]
 $oldNames = @(@($xml.Project.PropertyGroup.OldModFolders | Where-Object { $_ })[0] -split ';' | Where-Object { $_ })
 $folder = $modName # the folder is always the mod's name, as its DLL (owner, 2026-12-12)
-$mods = Join-Path $GameDir 'Mods'
-$target = Join-Path $mods $folder
 
 if (Get-Process BattleTech -ErrorAction SilentlyContinue) { Write-Host 'BattleTech is running: close the game first (it holds the mod DLL open).' -ForegroundColor Red; exit 1 }
-if (-not (Test-Path -LiteralPath $mods)) { Write-Host "No Mods folder at $mods" -ForegroundColor Red; exit 1 }
+if (-not (Test-Path -LiteralPath (Join-Path $GameDir 'Mods'))) { Write-Host "No Mods folder at $(Join-Path $GameDir 'Mods')" -ForegroundColor Red; exit 1 }
 
 if ($NoBuild) { Write-Host '1. Built already (-NoBuild)' }
 else {
@@ -37,6 +39,10 @@ if ($zips.Count -ne 1) { Write-Host "dist\ should hold exactly one $modName.v<bu
 $zip = $zips[0].FullName
 Write-Host "   $zip"
 
+function Install-Into([string]$Game) {
+$mods = Join-Path $Game 'Mods'
+$target = Join-Path $mods $folder
+Write-Host "== $Game"
 Write-Host '2. Other folders of this mod'
 $adopt = Join-Path $repo '..\Mods.BattletechUCU.Shared\tools\adopt-mod-folders.ps1'
 foreach ($name in @($oldNames) + $modName) { & $adopt -ModsDir $mods -ModName $name -Keep $folder }
@@ -76,5 +82,14 @@ try {
     }
 }
 finally { $archive.Dispose() }
-if ($bad -gt 0) { exit 1 }
+if ($bad -gt 0) { return $false }
 Write-Host "Deployed: $target is $($zips[0].Name)'s $folder" -ForegroundColor Green
+return $true
+}
+
+$failed = 0
+foreach ($game in @($GameDir, $Game3Dir) | Where-Object { $_ } | Select-Object -Unique) {
+    if (-not (Test-Path -LiteralPath (Join-Path $game 'Mods'))) { Write-Host "== $game`n   no UCU install with a Mods folder here: skipped"; continue }
+    if ((Install-Into $game | Select-Object -Last 1) -ne $true) { $failed++ } # the function's last output is its result
+}
+if ($failed -gt 0) { exit 1 }

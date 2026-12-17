@@ -1469,7 +1469,7 @@ namespace Mods.BattletechUCU.Coop
         }
 
         /// <summary>The version the host and guest compare (hello): the build and the UCU release, "v118 (2.4.10-5B)" (the
-        /// release alone matched across every build made for one UCU release); "v2.4.10-5B" when version.txt is missing.
+        /// release alone matched across every build made for one UCU release); "v2.4.10-5B" when version.csv is missing.
         /// '|' can't be in it.</summary>
         public static string CoopVersionLabel(string release, string versionTxtFirstLine)
         {

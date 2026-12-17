@@ -261,6 +261,20 @@ public class PatchTargetTests
         ["JoinerSkipsEndedStoryPatch"] = ("BattleTech.Network.Server.CampaignStoryMirror", new[] { "SendCurrent" }),
     };
 
+    /// <summary>TARGET_VERSION.txt names the UCU release installed on this line (line 1 for 2.x, line 2 for 3.x), the same
+    /// releases the zip's version.csv carries (owner, 2026-12-17, MOD7-T106: "make sure those stay in sync"). Fails after a
+    /// UCU update until the mod has been checked against it and TARGET_VERSION.txt names it.</summary>
+    [Test]
+    public void TargetVersionNamesTheInstalledUcu()
+    {
+        string label = Path.Combine(GameFiles.UcuDir, "BattleTech_Data", "build-label.txt");
+        if (!File.Exists(label)) Assert.Ignore("no build-label.txt at " + label);
+        string installed = File.ReadLines(label).FirstOrDefault()?.Trim() ?? "";
+        string[] target = File.ReadAllLines(Path.Combine(GameFiles.RepoRoot, "TARGET_VERSION.txt"));
+        string named = (GameFiles.Is3x ? target.Skip(1).FirstOrDefault() : target.FirstOrDefault())?.Trim() ?? "";
+        Assert.That(named, Is.EqualTo(installed), "TARGET_VERSION.txt line " + (GameFiles.Is3x ? 2 : 1) + " vs the installed UCU " + (GameFiles.Is3x ? "3.x" : "2.x"));
+    }
+
     [Test]
     public void EveryPatchTargetExistsOnce()
     {

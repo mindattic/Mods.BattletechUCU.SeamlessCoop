@@ -124,16 +124,17 @@ public class PackageTests
         var names = archive.Entries.Select(e => e.FullName).ToArray();
         Assert.That(names, Does.Contain(folder + "/" + name + ".dll"));
         Assert.That(names, Does.Contain(folder + "/mod.json"));
-        // version.txt (owner, 2026-12-12, MOD7-T48): line 1 the build, as the zip's name; line 2 the UCU release it was built for;
-        // line 3 the UCU 3.x release, TARGET_VERSION.txt's second line (MOD7-T101).
-        Assert.That(names, Does.Contain(folder + "/version.txt"));
-        using (var r = new StreamReader(archive.GetEntry(folder + "/version.txt").Open()))
+        // version.csv (owner, 2026-12-17, MOD7-T106; was version.txt, MOD7-T48/T101): the header SeamlessCoop,UCU2.x,UCU3.x,
+        // then the build (as the zip's name), the UCU release it was built for and the UCU 3.x release (TARGET_VERSION.txt's second line).
+        Assert.That(names, Does.Contain(folder + "/version.csv"));
+        Assert.That(names, Does.Not.Contain(folder + "/version.txt"));
+        using (var r = new StreamReader(archive.GetEntry(folder + "/version.csv").Open()))
         {
             string[] lines = r.ReadToEnd().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             string build = zipName.Substring(name.Length + 1, zipName.Length - name.Length - 1 - ".zip".Length);
             string ucu3 = File.ReadAllLines(Path.Combine(Root, "TARGET_VERSION.txt")).Skip(1).FirstOrDefault()?.Trim() ?? "";
             Assert.That(ucu3, Does.Match(@"^3\.\d+\.\d+-\w+$"), "TARGET_VERSION.txt's second line is the UCU 3.x release");
-            Assert.That(lines, Is.EqualTo(new[] { build, version, ucu3 }), "version.txt: the build, then the UCU 2.x and 3.x releases");
+            Assert.That(lines, Is.EqualTo(new[] { "SeamlessCoop,UCU2.x,UCU3.x", build + "," + version + "," + ucu3 }), "version.csv: the header, then the build and the UCU 2.x and 3.x releases");
         }
         Assert.That(names.All(n => n.StartsWith(folder + "/", StringComparison.Ordinal)), Is.True, "everything sits in the mod's folder");
         using (var r = new StreamReader(archive.GetEntry(folder + "/mod.json").Open()))

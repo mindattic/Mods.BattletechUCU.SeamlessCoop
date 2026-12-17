@@ -10,7 +10,7 @@ Requires BATTLETECH UCU installed with **Mod support** ticked (ModTek). On the l
 
 ## Install
 
-**Download the release:** the one zip in [`dist/`](dist/), named `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` (for example `Mods.BattletechUCU.SeamlessCoop.v78.zip`). It holds one folder, `Mods.BattletechUCU.SeamlessCoop` (the mod's full name, as its DLL), with a `version.txt`: line 1 the build (`v78`), line 2 the UCU release it was built for (`2.4.10-5B`). Delete your old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (keep its `modstate.json` if you like), then unzip into `BATTLETECH-UCU\Mods\`, so you have:
+**Download the release:** the one zip in [`dist/`](dist/), named `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` (for example `Mods.BattletechUCU.SeamlessCoop.v78.zip`). It holds one folder, `Mods.BattletechUCU.SeamlessCoop` (the mod's full name, as its DLL), with a `version.csv`: a header row `SeamlessCoop,UCU2.x,UCU3.x` and one row, the build and the UCU 2.x and 3.x releases (`v122,2.4.10-5B,3.0.5-1B`). Delete your old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (keep its `modstate.json` if you like), then unzip into `BATTLETECH-UCU\Mods\`, so you have:
 
 ```
 BATTLETECH-UCU\Mods\Mods.BattletechUCU.SeamlessCoop\Mods.BattletechUCU.SeamlessCoop.dll
@@ -165,10 +165,11 @@ A real Steam invite to a friend on another account has reached the host's game (
 
 ## Versions
 
-From v50 (owner, 2026-12-12) every build is numbered by its commit: v50 is the repo's 50th commit, and each commit after it is one more. The zip is `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` with the folder `Mods.BattletechUCU.SeamlessCoop` in it, and its `version.txt` (the build, then the UCU release); the UCU release stays in `TARGET_VERSION.txt` and `mod.json` (MOD7-T48: no UCU release in the zip's name). Before v50 the version was the UCU release alone, and within one UCU release the builds were counted by the commits that changed `dist\`; the date is the commit's.
+From v50 (owner, 2026-12-12) every build is numbered by its commit: v50 is the repo's 50th commit, and each commit after it is one more. The zip is `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` with the folder `Mods.BattletechUCU.SeamlessCoop` in it, and its `version.csv` (the build, then the UCU 2.x and 3.x releases; `version.txt` before v123); the UCU release stays in `TARGET_VERSION.txt` and `mod.json` (MOD7-T48: no UCU release in the zip's name). Before v50 the version was the UCU release alone, and within one UCU release the builds were counted by the commits that changed `dist\`; the date is the commit's.
 
 ### 2.4.10-5B
 
+- **v123** (2026-12-17): the zip's `version.txt` is `version.csv`, a header row and one row: `SeamlessCoop,UCU2.x,UCU3.x` / `v123,2.4.10-5B,3.0.5-1B`. Checked against UCU 3.0.5-1B.
 - **v118** (2026-12-16): one zip for both lines: `version.txt` names the UCU 2.x and 3.x releases, and deploying installs into both games' Mods folders. The MANUAL's footer shows the release that is running.
 - **v117** (2026-12-16): one DLL for UCU 2.x and 3.x (Unity 7): the log names the line and release at start-up, and the others' planned move dots are drawn in 3.x's moved UI pass too.
 - **v116** (2026-12-16): the MANUAL is a tab of SEAMLESS COOP (BACK and NEXT, page 1 again each time the tab is picked) instead of popups; SKIP MANUAL and OPEN MANUAL are gone, and nothing of the mod's opens by itself at the main menu.

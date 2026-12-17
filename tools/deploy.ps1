@@ -38,10 +38,27 @@ if ($zips.Count -ne 1) { Write-Host "dist\ should hold exactly one $modName.v<bu
 $zip = $zips[0].FullName
 Write-Host "   $zip"
 
+# The zip's version.csv (header SeamlessCoop,UCU2.x,UCU3.x, then v122,2.4.10-5B,3.0.5-1B; MOD7-T106): the releases it was
+# checked against, compared with each game's own BattleTech_Data\build-label.txt below, so a UCU update isn't missed.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$csvZip = [IO.Compression.ZipFile]::OpenRead($zip)
+try {
+    $entry = $csvZip.GetEntry("$folder/version.csv")
+    $csvRows = if ($entry) { $r = New-Object IO.StreamReader($entry.Open()); try { @($r.ReadToEnd() -split "`r?`n" | Where-Object { $_ }) } finally { $r.Dispose() } } else { @() }
+} finally { $csvZip.Dispose() }
+$csv = if ($csvRows.Count -ge 2) { $csvRows[1].Split(',') } else { @() }
+
 function Install-Into([string]$Game) {
 $mods = Join-Path $Game 'Mods'
 $target = Join-Path $mods $folder
 Write-Host "== $Game"
+$is3 = (Test-Path -LiteralPath (Join-Path $Game 'Managed')) -and (Test-Path -LiteralPath (Join-Path $Game 'CoreCLR'))
+$label = Join-Path $Game 'BattleTech_Data\build-label.txt'
+$installed = if (Test-Path -LiteralPath $label) { (Get-Content -LiteralPath $label -TotalCount 1).Trim() } else { '' }
+$checked = if ($csv.Count -ge 3) { $csv[$(if ($is3) { 2 } else { 1 })].Trim() } else { '' }
+if ($installed -and $checked -and $installed -ne $checked) {
+    Write-Host ("   UCU here is $installed, but this build was checked against $checked (TARGET_VERSION.txt line " + $(if ($is3) { 2 } else { 1 }) + "): check the mod against $installed, then update TARGET_VERSION.txt (NOTES.md)") -ForegroundColor Yellow
+}
 Write-Host '2. Other folders of this mod'
 $adopt = Join-Path $repo '..\Mods.BattletechUCU.Shared\tools\adopt-mod-folders.ps1'
 foreach ($name in @($oldNames) + $modName) { & $adopt -ModsDir $mods -ModName $name -Keep $folder }

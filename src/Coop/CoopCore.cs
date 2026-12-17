@@ -33,15 +33,18 @@ namespace Mods.BattletechUCU.Coop
             }
         }
 
-        /// <summary>The build ("v118"): the first line of the version.txt the package puts beside the DLL; "" when it isn't there.</summary>
+        /// <summary>The build ("v118"): the SeamlessCoop column of the version.csv the package puts beside the DLL (a header
+        /// row, then "v122,2.4.10-5B,3.0.5-1B"; MOD7-T106); "" when it isn't there.</summary>
         public static string BuildLine()
         {
             try
             {
-                string file = ModDirectory == null ? null : Path.Combine(ModDirectory, "version.txt");
-                return file != null && File.Exists(file) ? (File.ReadAllLines(file).FirstOrDefault() ?? "").Trim() : "";
+                string file = ModDirectory == null ? null : Path.Combine(ModDirectory, "version.csv");
+                if (file == null || !File.Exists(file)) return "";
+                string row = File.ReadAllLines(file).Skip(1).FirstOrDefault(l => l.Trim().Length > 0) ?? "";
+                return row.Split(',')[0].Trim();
             }
-            catch (Exception e) { Log.Error("could not read version.txt", e); return ""; }
+            catch (Exception e) { Log.Error("could not read version.csv", e); return ""; }
         }
 
         /// <summary>Called by SeamlessCoop's Main.Init. <paramref name="modName"/> is the mod's full name (its folder,

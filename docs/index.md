@@ -11,7 +11,7 @@ title: Seamless Coop
 ## Install
 
 1. BATTLETECH UCU 2.4.10-5B with **Mod support** ticked (ModTek). On the launcher's **Mod pack** step choose **No mod pack: play UCU as it is**; nothing there needs setting for this mod.
-2. Delete the old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (and any old CampaignCoop, CareerCoop or SkirmishCoop folder), then unzip `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` (the one in `dist/`) into the game's `Mods` folder: it holds the folder `Mods.BattletechUCU.SeamlessCoop`, whose `version.txt` names the build and the UCU release.
+2. Delete the old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (and any old CampaignCoop, CareerCoop or SkirmishCoop folder), then unzip `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` (the one in `dist/`) into the game's `Mods` folder: it holds the folder `Mods.BattletechUCU.SeamlessCoop`, whose `version.csv` names the build and the UCU 2.x and 3.x releases.
 3. **Every player has the same Mods folder**: the same mods at the same version, and the same mods that add Mechs, gear or hardpoints (such as the CAB model packs). Otherwise UCU refuses the join with "WRONG GAME VERSION OR CONTENT".
 
 ## Play
@@ -34,7 +34,7 @@ REPAIR ALL on the ship; in battle KILL ON HIT, WIN MISSION and RESTOCK ALL AMMO.
 
 ## Versions
 
-Builds are numbered by commit (v68 is the 68th); `version.txt` in the zip also names the UCU release. The full history is in the [README](https://github.com/mindattic/Mods.BattletechUCU.SeamlessCoop#versions).
+Builds are numbered by commit (v68 is the 68th); `version.csv` in the zip also names the UCU releases. The full history is in the [README](https://github.com/mindattic/Mods.BattletechUCU.SeamlessCoop#versions).
 
 | UCU release | Builds | Date |
 |---|---|---|

@@ -17,7 +17,7 @@
        goes straight into the game's Mods folder and replaces the last one; the zip is named
        Mods.BattletechUCU.SeamlessCoop.v<build>.zip (MOD7-T48). The build is the commit number this build belongs to:
        the commits so far, plus one while there are uncommitted changes (they become the next commit). Commit 50 was v50;
-       each commit is one more. dist\ holds only the newest zip. The folder carries version.txt: line 1 v<build>, line 2 the UCU 2.x release it was built for, line 3 the UCU 3.x release it is checked against (MOD7-T101).
+       each commit is one more. dist\ holds only the newest zip. The folder carries version.csv (MOD7-T106): a header row SeamlessCoop,UCU2.x,UCU3.x and one row: v<build>, the UCU 2.x release it was built for, the UCU 3.x release it is checked against.
        Shared's Package step runs first (its zip is replaced). -->
   <PropertyGroup>
     <CoopFolder>$(ModName)</CoopFolder>
@@ -50,9 +50,9 @@
     <RemoveDir Directories="$(CoopStage)" />
     <Copy SourceFiles="@(CoopFiles)" DestinationFolder="$(CoopStage)\$(CoopFolder)" />
     <Copy SourceFiles="@(CoopData)" DestinationFiles="@(CoopData->'$(CoopStage)\$(CoopFolder)\data\%(RecursiveDir)%(Filename)%(Extension)')" />
-    <!-- version.txt (owner, 2026-12-12, MOD7-T48): line 1 the build (v50), line 2 the UCU 2.x release it was built for
-         (2.4.7-5B), line 3 the UCU 3.x release (MOD7-T101). -->
-    <WriteLinesToFile File="$(CoopStage)\$(CoopFolder)\version.txt" Lines="v$(CoopBuild);$(UcuRelease);$(Ucu3Release)" Overwrite="true" />
+    <!-- version.csv (owner, 2026-12-17, MOD7-T106; was version.txt, MOD7-T48/T101): a header row and one row, the build,
+         the UCU 2.x release it was built for and the UCU 3.x release: SeamlessCoop,UCU2.x,UCU3.x / v122,2.4.10-5B,3.0.5-1B. -->
+    <WriteLinesToFile File="$(CoopStage)\$(CoopFolder)\version.csv" Lines="SeamlessCoop,UCU2.x,UCU3.x;v$(CoopBuild),$(UcuRelease),$(Ucu3Release)" Overwrite="true" />
     <Delete Files="@(CoopOldZips)" />
     <ZipDirectory SourceDirectory="$(CoopStage)" DestinationFile="$(CoopZip)" Overwrite="true" />
     <Message Importance="high" Text="SeamlessCoop zip: $(CoopZip) (folder $(CoopFolder), build v$(CoopBuild))" />

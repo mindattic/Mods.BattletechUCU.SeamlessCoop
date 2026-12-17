@@ -140,7 +140,7 @@ Work feature by feature: port it, keep its tests, build, play it with two copies
 
 **Mod:**
 - `CornerButton.cs`, `SeamlessCoopScreen.cs`, `PlayersOverlay.cs`, `CoopSettingsPage.cs`.
-- `CoopHelpPatch.cs`: `CoopManual`; its text is `CoopRules.InfoPages`.
+- `CoopSettingsPage.DrawManual`: the MANUAL tab; its text is `CoopRules.InfoPages`.
 - `CoopLook.cs`: the game's palette and fonts.
 
 **Native:** fold PARTY into UCU's own MULTIPLAYER panel, and the MANUAL into UCU's help. The mod's IMGUI windows exist only because a mod can't add to UCU's panels cleanly; UCU should use its own UI.

@@ -32,7 +32,6 @@
     "WinMissionMaxRewards": true,
     "ShowPlayersOverlay": true,
     "SkipIntros": true,
-    "SkipManual": true,
     "GuestFullAccess": true,
     "GuestsAlwaysReady": false,
     "SplitByPlayers": true

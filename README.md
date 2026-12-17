@@ -42,11 +42,10 @@ One always-visible button sits in the upper-right corner: on the ship, in missio
 It opens **SEAMLESS COOP**, one window in the middle of the screen laid out like the game's Settings: title and CLOSE on top, tabs down the left. The button, CLOSE or ESC closes it.
 
 - **PARTY:** the players in their colours with their Steam ids, and who is rejoining. **In battle**, under each player, the lance slots **M1-M4** they control: the host drags a slot onto a player to hand the Mech over (a line in their colour shows where it lands). **STEAM INVITE** and **YOUR ADDRESS** (copies your Steam id for a friend's Direct Address); the host can KICK a friend and STOP WAITING.
-- **OPTIONS:** OPEN MANUAL, TEXT SIZE, SKIP INTROS and SKIP MANUAL.
+- **OPTIONS:** TEXT SIZE, YOUR COLOUR and SKIP INTROS.
+- **MANUAL:** how co-op works, one section a page; BACK and NEXT page through it, and it starts at page 1 each time the tab is picked. Under every page: "Seamless Coop v2.4.10-5B".
 - **CHEATS** (host only): **REPAIR ALL** on the ship; in battle **KILL ON HIT** (a switch: while on, every enemy a players' Mech hits loses its head and its pilot), **WIN MISSION** and **RESTOCK ALL AMMO**. Every player's game follows.
 
-
-The **MANUAL** explains it all: OPEN MANUAL in SEAMLESS COOP (BACK / NEXT / CLOSE); every page is titled "Seamless Coop v2.4.10-5B". With SKIP MANUAL off it also opens at the main menu each time the game begins (on by default for now).
 
 ## Play
 
@@ -89,7 +88,6 @@ Everything is done with the mouse (the game's own chat keeps its keys).
 | `GuestFullAccess` | `true` | Friends get every ship screen when they connect. Off = UCU's MULTIPLAYER checkboxes decide |
 | `ShowPlayersOverlay` | `true` | The corner button and the SEAMLESS COOP window |
 | `SkipIntros` | `true` | Skip the boot logos and opening video (UCU's own SkipIntro) |
-| `SkipManual` | `true` | The MANUAL popups don't open at the main menu (OPEN MANUAL still shows them); in battle the co-op help is a line in UCU's chat instead of a popup |
 
 ## Extending the mod
 
@@ -107,7 +105,7 @@ Read `NOTES.md` first (every UCU type, private field and method the mod touches,
 | `tests\Coop\` | NUnit tests of the rules and texts. |
 | `tests\Game\` | Tests against UCU's own DLL: every patch target, parameter and private member exists (`PatchTargetTests`); the invite chain; the package. |
 
-On screen: `CornerButton` draws the one corner button; `SeamlessCoopScreen` is the one centred window with the tabs PARTY (`PlayersOverlay`), OPTIONS and CHEATS (`CoopSettingsPage.DrawOptions` / `DrawCheats`); `CoopManual` (`CoopHelpPatch.cs`) shows the MANUAL. Everything is drawn in the game's own look: `CoopLook` and Shared's `GameLook`, never `GUI.skin`.
+On screen: `CornerButton` draws the one corner button; `SeamlessCoopScreen` is the one centred window with the tabs PARTY (`PlayersOverlay`), OPTIONS, MANUAL and CHEATS (`CoopSettingsPage.DrawOptions` / `DrawManual` / `DrawCheats`). Everything is drawn in the game's own look: `CoopLook` and Shared's `GameLook`, never `GUI.skin`.
 
 ### Rules every change keeps
 
@@ -171,6 +169,7 @@ From v50 (owner, 2026-12-12) every build is numbered by its commit: v50 is the r
 
 ### 2.4.10-5B
 
+- **v116** (2026-12-16): the MANUAL is a tab of SEAMLESS COOP (BACK and NEXT, page 1 again each time the tab is picked) instead of popups; SKIP MANUAL and OPEN MANUAL are gone, and nothing of the mod's opens by itself at the main menu.
 - **v114** (2026-12-16): built for UCU 2.4.10-5B. UCU 2.4.9-5B took in two of the mod's co-op fixes: friends load the host's other campaign fresh, and friends follow the host to the ship when the host loads a ship save in the middle of a battle. The mod's own versions of both are removed (UCU's run instead), with the `FollowHostAcrossSaves` setting; a test fails if UCU ever drops them. The tests left stale by v69-v77 (the LOG and PLAYERS that became PARTY) are brought up to date.
 
 ### 2.4.8-5B

@@ -25,8 +25,8 @@ title: Seamless Coop
 
 ## On screen
 
-- **Upper right**, always visible: one button with the mod's icon (a hexagon ring with four diamond pips), left of the game's own corner buttons. It opens SEAMLESS COOP, a window laid out like the game's Settings, with tabs **PARTY** (players, slots, invite), **OPTIONS** and **CHEATS** (host only).
-- **The MANUAL** (OPEN MANUAL in SEAMLESS COOP) explains it all.
+- **Upper right**, always visible: one button with the mod's icon (a hexagon ring with four diamond pips), left of the game's own corner buttons. It opens SEAMLESS COOP, a window laid out like the game's Settings, with tabs **PARTY** (players, slots, invite), **OPTIONS**, **MANUAL** and **CHEATS** (host only).
+- **The MANUAL** (a tab of SEAMLESS COOP) explains it all.
 
 ## Cheats (host)
 

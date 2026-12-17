@@ -9,14 +9,15 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// The OPTIONS and CHEATS tabs of SEAMLESS COOP (SeamlessCoopScreen). OPTIONS: OPEN MANUAL, TEXT SIZE, YOUR COLOUR,
-    /// SKIP INTROS, SKIP MANUAL; kept in PlayerPrefs at once. CHEATS (the host's, on the ship or in battle), three a row, one click each:
+    /// The OPTIONS, MANUAL and CHEATS tabs of SEAMLESS COOP (SeamlessCoopScreen). OPTIONS: TEXT SIZE, YOUR COLOUR, SKIP
+    /// INTROS; kept in PlayerPrefs at once. MANUAL (MOD7-T100): one CoopRules.InfoPages section a page, BACK and NEXT.
+    /// CHEATS (the host's, on the ship or in battle), three a row, one click each:
     /// REPAIR ALL on the ship; KILL ON HIT (a switch), WIN MISSION and RESTOCK ALL AMMO in battle.
     /// </summary>
     internal static class CoopSettingsPage
     {
         static float _scroll, _total;
-        static GUIStyle _section, _label, _chip;
+        static GUIStyle _section, _label, _chip, _page, _dim, _count;
         static int _styledFont;
 
         static void Style(int font)
@@ -26,6 +27,9 @@ namespace Mods.BattletechUCU.Coop.Patches
             _label = new GUIStyle { font = GameLook.Font, fontSize = Mathf.RoundToInt(font * 0.9f), alignment = TextAnchor.MiddleLeft, normal = { textColor = GameLook.Text } };
             _section = new GUIStyle(_label) { fontStyle = FontStyle.Bold, normal = { textColor = CoopLook.Amber } };
             _chip = new GUIStyle(_label) { alignment = TextAnchor.MiddleCenter };
+            _page = new GUIStyle(_label) { alignment = TextAnchor.UpperLeft, wordWrap = true, richText = false };
+            _count = new GUIStyle(_label) { alignment = TextAnchor.MiddleRight };
+            _dim = new GUIStyle(_label) { alignment = TextAnchor.MiddleCenter, normal = { textColor = GameLook.Line } };
         }
 
         static bool Clicked(Event e, Rect r) => e.type == EventType.MouseDown && e.button == 0 && r.Contains(e.mousePosition);
@@ -71,13 +75,6 @@ namespace Mods.BattletechUCU.Coop.Patches
                     y += rowH;
                 }
 
-                Section("MANUAL");
-                GUI.Label(new Rect(0, y, labelW, rowH), "HOW CO-OP WORKS", _label);
-                var open = new Rect(labelW, y + 3, Mathf.Min(font * 10f, area.width - labelW), rowH - 6);
-                Chip(open, "OPEN MANUAL", false);
-                if (Clicked(e, open)) { e.Use(); SeamlessCoopScreen.Close(); CoopManual.Show(); } // a game popup: it would open under this window
-                y += rowH + font * 0.6f;
-
                 Section("DISPLAY");
                 GUI.Label(new Rect(0, y, labelW, rowH), "TEXT SIZE", _label);
                 int[] sizes = CoopRules.TextSizeSteps;
@@ -112,10 +109,50 @@ namespace Mods.BattletechUCU.Coop.Patches
 
                 Section("GAME");
                 Check("SKIP INTROS", SkipIntros.On, () => SkipIntros.On = !SkipIntros.On);
-                Check("SKIP MANUAL", SkipManual.On, () => SkipManual.On = !SkipManual.On);
                 _total = y + _scroll;
             }
             finally { GUI.EndGroup(); }
+        }
+
+        /// <summary>The MANUAL page shown (0 = page 1); SeamlessCoopScreen sets it back to 0 when MANUAL is picked from another
+        /// tab (CoopRules.ManualPageAfterTab).</summary>
+        internal static int ManualPage;
+
+        /// <summary>The MANUAL tab: the section's name and "n / N" on top, its text, BACK on the left and NEXT on the right
+        /// (none before page 1 or after the last), "Seamless Coop v..." between them. The text shrinks to fit, never scrolls.</summary>
+        internal static void DrawManual(Rect area, int font, Event e)
+        {
+            Style(font);
+            var pages = CoopRules.InfoPages(CoopCore.ModVersion);
+            if (pages.Count == 0 || area.width < 60 || area.height <= 0) return;
+            ManualPage = CoopRules.ManualStep(ManualPage, 0, pages.Count);
+            var (title, text) = pages[ManualPage];
+            float rowH = Mathf.Ceil(font * 1.9f), bw = Mathf.Min(font * 8f, area.width / 3f);
+
+            GUI.Label(new Rect(area.x, area.y, area.width, rowH), title, _section);
+            GUI.Label(new Rect(area.x, area.y, area.width, rowH), (ManualPage + 1) + " / " + pages.Count, _count);
+            GameLook.Box(new Rect(area.x, area.y + rowH - 2, area.width, 1), CoopLook.Line);
+
+            var textArea = new Rect(area.x, area.y + rowH + font * 0.6f, area.width, area.height - 2 * rowH - font * 1.2f);
+            int size = Mathf.RoundToInt(font * 0.95f);
+            _page.fontSize = size;
+            while (size > font * 0.6f && _page.CalcHeight(new GUIContent(text), textArea.width) > textArea.height) _page.fontSize = --size;
+            GUI.Label(textArea, text, _page);
+
+            float by = area.yMax - rowH;
+            GUI.Label(new Rect(area.x + bw, by, area.width - 2 * bw, rowH), CoopRules.ManualTitle(CoopCore.ModVersion), _dim);
+            if (ManualPage > 0)
+            {
+                var back = new Rect(area.x, by + 2, bw, rowH - 4);
+                Chip(back, "BACK", false);
+                if (Clicked(e, back)) { e.Use(); ManualPage = CoopRules.ManualStep(ManualPage, -1, pages.Count); }
+            }
+            if (ManualPage < pages.Count - 1)
+            {
+                var next = new Rect(area.xMax - bw, by + 2, bw, rowH - 4);
+                Chip(next, "NEXT", false);
+                if (Clicked(e, next)) { e.Use(); ManualPage = CoopRules.ManualStep(ManualPage, 1, pages.Count); }
+            }
         }
 
         internal static void DrawCheats(Rect area, int font, Event e)

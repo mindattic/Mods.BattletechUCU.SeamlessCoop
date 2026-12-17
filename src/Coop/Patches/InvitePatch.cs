@@ -66,7 +66,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             ("leavers", WatchLeavers),
             ("co-op notices", g => { while (CoopSync.Notices.TryDequeue(out string notice)) CoopHelp.Show("CO-OP", notice); }),
             ("partner changes", PartnerChanges.Tick),
-            ("manual", g => CoopManual.TickMainMenu()),
             ("corner button", g => CornerButton.Ensure()),
         };
 

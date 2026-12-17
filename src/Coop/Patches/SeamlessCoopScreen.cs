@@ -17,7 +17,8 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// Settings (owner, 2026-12-15, MOD7-T68: "it needs to have a tabbed interface, copy the UI that the Settings page has
     /// with the side bars, make the UI indistinguishable from the rest of the UI"): the title over a column of tabs on
     /// the left, the chosen tab's page on the right. PARTY (PlayersOverlay: who is here, which Mech each controls, invites,
-    /// kick), OPTIONS and, for the host on the ship or in battle, CHEATS (CoopSettingsPage). CLOSE, ESC or the corner
+    /// kick), OPTIONS, MANUAL (MOD7-T100: back to page 1 whenever it is picked from another tab) and, for the host on the
+    /// ship or in battle, CHEATS (CoopSettingsPage). CLOSE, ESC or the corner
     /// button closes it; so does a new screen or a loading screen.
     /// </summary>
     internal sealed class SeamlessCoopScreen : MonoBehaviour
@@ -138,6 +139,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                     {
                         e.Use();
                         PlayersOverlay.CancelDrag();
+                        CoopSettingsPage.ManualPage = CoopRules.ManualPageAfterTab(_tab, tabs[i], CoopSettingsPage.ManualPage);
                         _tab = tabs[i];
                     }
                 }
@@ -147,6 +149,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 var body = new Rect(divX + pad, top, panel.xMax - pad - (divX + pad), panel.yMax - pad - top);
                 if (_tab == "PARTY") PlayersOverlay.Draw(body, Mathf.RoundToInt(font * PanelOptions.TextScale));
                 else if (_tab == "CHEATS") CoopSettingsPage.DrawCheats(body, font, e);
+                else if (_tab == "MANUAL") CoopSettingsPage.DrawManual(body, font, e);
                 else CoopSettingsPage.DrawOptions(body, font, e);
 
                 // The corner button stays clickable over the window (the click catcher keeps the game's UI from the mouse).
@@ -183,7 +186,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                     DontDestroyOnLoad(_catcher);
                     Canvas canvas = _catcher.AddComponent<Canvas>();
                     canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                    canvas.sortingOrder = 31998; // under the game's popups (the MANUAL opens over this window's place)
+                    canvas.sortingOrder = 31998; // under the game's popups
                     _catcher.AddComponent<GraphicRaycaster>();
                     var area = new GameObject("Area");
                     area.transform.SetParent(_catcher.transform, false);

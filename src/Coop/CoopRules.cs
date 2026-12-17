@@ -312,42 +312,17 @@ namespace Mods.BattletechUCU.Coop
             return handedOver != null && handedOver.TryGetValue(teamIndex, out int p) ? p : PretendPlayerOf(teamIndex);
         }
 
-        /// <summary>
-        /// The co-op help shown once at the start of a battle. role: 1 = host, 2 = guest, 0 = solo test (ImpersonatePlayer).
-        /// waitingForPlayer2: the host loaded a battle save and nobody has joined yet. Everything is done with the mouse.
-        /// </summary>
-        public static string HelpText(int role, bool waitingForPlayer2)
-        {
-            var lines = new List<string>();
-            return HelpText(role, waitingForPlayer2, 2);
-        }
-
-        /// <summary>As above, for a session of `players` players (2-4; the solo test's pretend players count).</summary>
-        public static string HelpText(int role, bool waitingForPlayer2, int players)
-        {
-            var lines = new List<string>
-            {
-                "Co-op: " + LanceText(players) + ". You are Player " + role + (role == 1 ? " (the host)." : "."),
-                "Portrait borders show who controls each Mech in their colour: blue = P1, orange = P2, purple = P3, green = P4; what another player is preparing shows above their Mech's portrait. Other players' Mechs are dimmed and can't be selected.",
-                "SEAMLESS COOP > PARTY (the button upper right) shows who controls which slot M1-M4" + (role == 1 ? " (drag a slot onto a player to give it to them); CHEATS has WIN MISSION." : "; the host changes it."),
-            };
-            if (waitingForPlayer2)
-                lines.Add("Your friend can join this battle now: in Steam, right-click them > Invite to Game. Until then you control every Mech; once they're in, " + GuestGetsText(true) + ".");
-            lines.Add("Save as usual. Saves are the game's own; the mod writes nothing into them. Any save, even one made mid-battle, can be loaded in co-op.");
-            return string.Join("\n\n", lines.ToArray());
-        }
-
         /// <summary>An "off" value of a launch option such as skip-intro=0 (UCU's own words: 0, false, off).</summary>
         public static bool IsOffWord(string v) => v == "0" || string.Equals(v, "false", StringComparison.OrdinalIgnoreCase) || string.Equals(v, "off", StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>The MANUAL popup's title, on every page (owner, 2026-12-12: "make sure the title is always 'Seamless Coop
+        /// <summary>The MANUAL's title, under every page (owner, 2026-12-12: "make sure the title is always 'Seamless Coop
         /// v{bucuVersion}'"): the UCU release this build is for.</summary>
         public static string ManualTitle(string version) => "Seamless Coop v" + version;
 
         /// <summary>
         /// The MANUAL (owner, 2026-12-12: rewritten to match the mod as it is; "teach the player from screen 1 how to use the
-        /// mod"): popups at the main menu each time the game begins, one section a page, in play order; SEAMLESS COOP >
-        /// OPEN MANUAL shows them again. Each popup's title is ManualTitle; the section name heads its text. Mouse only.
+        /// mod"): the MANUAL tab of SEAMLESS COOP (owner, 2026-12-16, MOD7-T100: no more popups, no SKIP MANUAL), one section
+        /// a page, in play order, BACK and NEXT between them; ManualTitle under every page. Mouse only.
         /// </summary>
         public static IList<(string title, string text)> InfoPages(string version)
         {
@@ -357,10 +332,10 @@ namespace Mods.BattletechUCU.Coop
                 ("WELCOME",
                  "Campaign and Career for up to four players, on UCU's own multiplayer. The host is P1 and everyone plays in the host's company: its Mechs, MechWarriors and money. Skirmish stays as UCU has it.\n\n"
                  + "Saves stay the game's own: nothing co-op goes into them.\n\n"
-                 + "This MANUAL opens each time the game begins; BACK and NEXT page through it. SEAMLESS COOP > OPEN MANUAL shows it again."),
+                 + "This MANUAL is a tab of SEAMLESS COOP (the button in the upper-right corner); BACK and NEXT page through it."),
                 ("WHAT IS ON THE SCREEN",
                  b + "On the main menu, the ship and in missions (nothing else is added to the main menu).\n"
-                 + b + "One button in the upper-right corner, left of the game's own, opens SEAMLESS COOP: PARTY (who is here, who controls which Mech, invites), OPTIONS and, for the host, CHEATS. The button again, CLOSE or ESC closes it.\n"
+                 + b + "One button in the upper-right corner, left of the game's own, opens SEAMLESS COOP: PARTY (who is here, who controls which Mech, invites), OPTIONS, this MANUAL and, for the host, CHEATS. The button again, CLOSE or ESC closes it.\n"
                  + b + "The chat is the game's own."),
                 ("MAKE A PARTY",
                  b + "The party can form already at the main menu: the host invites from PARTY there, and friends wait. When the host loads a Campaign or Career save, hosting starts by itself and everyone waiting comes in.\n"
@@ -381,7 +356,7 @@ namespace Mods.BattletechUCU.Coop
                 ("THE MISSION",
                  b + "The host picks the contract and fills the lance, as in single player.\n"
                  + b + "Each friend with a slot presses READY in MISSION SETUP; the host's button becomes DEPLOY once all are ready.\n"
-                 + b + "In battle each player moves and fires their own Mechs; the others' carry their player's colour, and a small line over their portrait says what that player is preparing (Prep: Move, Prep: Attack, Prep: Strike...).\n"
+                 + b + "In battle each player moves and fires their own Mechs; the others' carry their player's colour, and a small line over their portrait says what that player is about to do (MOVE, ATTACK, PRECISION STRIKE...).\n"
                  + b + "Afterwards every Mech, with its damage, its MechWarrior and the salvage, comes home to the host's company, whoever played it."),
                 ("THE SHIP",
                  b + "Everyone has every ship screen: Mech Bay and Mech Lab, Store, Barracks, Engineering, the Star Map and contracts.\n"
@@ -389,7 +364,7 @@ namespace Mods.BattletechUCU.Coop
                  + b + "Everyone sees the conversations, videos and events; only the host picks the answers."),
                 ("SETTINGS AND CHEATS",
                  b + "Anyone may save, into their own folder. Who controls which slot lasts until the game closes.\n"
-                 + b + "OPTIONS: OPEN MANUAL, TEXT SIZE, SKIP INTROS, SKIP MANUAL.\n"
+                 + b + "OPTIONS: TEXT SIZE, YOUR COLOUR, SKIP INTROS.\n"
                  + b + "CHEATS, for the host, one click each: on the ship REPAIR ALL; in battle KILL ON HIT (a switch: while on, every enemy a players' Mech hits loses its head and its pilot), WIN MISSION (the mission is won, paid in full) and RESTOCK ALL AMMO. Every player's game follows."),
             };
         }
@@ -872,9 +847,16 @@ namespace Mods.BattletechUCU.Coop
 
         /// <summary>The window's tabs down its left side, like the game's Settings (owner, 2026-12-15, MOD7-T68: "a Party menu and a
         /// options/cheat menu ... needs to have a tabbed interface, copy the UI that the Settings page has with the side bars"):
-        /// PARTY, OPTIONS, and CHEATS for the host on the ship or in battle.</summary>
+        /// PARTY, OPTIONS, MANUAL (MOD7-T100), and CHEATS for the host on the ship or in battle.</summary>
         public static string[] MenuTabs(bool host, bool inGame) =>
-            host && inGame ? new[] { "PARTY", "OPTIONS", "CHEATS" } : new[] { "PARTY", "OPTIONS" };
+            host && inGame ? new[] { "PARTY", "OPTIONS", "MANUAL", "CHEATS" } : new[] { "PARTY", "OPTIONS", "MANUAL" };
+
+        /// <summary>The MANUAL tab's page after BACK (-1) or NEXT (+1): never before page 1 or past the last.</summary>
+        public static int ManualStep(int page, int step, int pages) => pages <= 0 ? 0 : Math.Max(0, Math.Min(pages - 1, page + step));
+
+        /// <summary>The MANUAL page shown after a tab click (owner, 2026-12-16, MOD7-T100: "if you click away from MANUAL tab
+        /// and back on it it restarts at page 1"): picking MANUAL from another tab starts at page 1; anything else keeps it.</summary>
+        public static int ManualPageAfterTab(string from, string to, int page) => to == "MANUAL" && from != "MANUAL" ? 0 : page;
 
         /// <summary>A tab that is no longer offered (CHEATS once a guest, or at the main menu) falls back to PARTY.</summary>
         public static string ShownTab(string wanted, string[] tabs) =>

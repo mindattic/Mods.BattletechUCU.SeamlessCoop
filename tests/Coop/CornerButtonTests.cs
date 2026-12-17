@@ -60,11 +60,24 @@ public class CornerButtonTests
     [Test]
     public void CheatsAreTheHostsInGame()
     {
-        Assert.That(CoopRules.MenuTabs(true, true), Is.EqualTo(new[] { "PARTY", "OPTIONS", "CHEATS" }));
-        Assert.That(CoopRules.MenuTabs(false, true), Is.EqualTo(new[] { "PARTY", "OPTIONS" }));
-        Assert.That(CoopRules.MenuTabs(true, false), Is.EqualTo(new[] { "PARTY", "OPTIONS" }));
+        Assert.That(CoopRules.MenuTabs(true, true), Is.EqualTo(new[] { "PARTY", "OPTIONS", "MANUAL", "CHEATS" }));
+        Assert.That(CoopRules.MenuTabs(false, true), Is.EqualTo(new[] { "PARTY", "OPTIONS", "MANUAL" }));
+        Assert.That(CoopRules.MenuTabs(true, false), Is.EqualTo(new[] { "PARTY", "OPTIONS", "MANUAL" }));
         Assert.That(CoopRules.ShownTab("CHEATS", CoopRules.MenuTabs(false, true)), Is.EqualTo("PARTY"));
         Assert.That(CoopRules.ShownTab("OPTIONS", CoopRules.MenuTabs(false, true)), Is.EqualTo("OPTIONS"));
+    }
+
+    /// <summary>MOD7-T100: the MANUAL tab pages with BACK and NEXT, and starts at page 1 whenever it is picked from another tab.</summary>
+    [Test]
+    public void TheManualTabPagesAndStartsOverWhenPickedAgain()
+    {
+        Assert.That(CoopRules.ManualStep(0, -1, 8), Is.EqualTo(0));
+        Assert.That(CoopRules.ManualStep(0, 1, 8), Is.EqualTo(1));
+        Assert.That(CoopRules.ManualStep(7, 1, 8), Is.EqualTo(7));
+        Assert.That(CoopRules.ManualStep(3, 0, 0), Is.EqualTo(0));
+        Assert.That(CoopRules.ManualPageAfterTab("PARTY", "MANUAL", 5), Is.EqualTo(0));
+        Assert.That(CoopRules.ManualPageAfterTab("MANUAL", "MANUAL", 5), Is.EqualTo(5));
+        Assert.That(CoopRules.ManualPageAfterTab("MANUAL", "OPTIONS", 5), Is.EqualTo(5), "left alone while away; reset on the way back");
     }
 }
 

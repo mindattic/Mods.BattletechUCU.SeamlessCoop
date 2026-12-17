@@ -15,28 +15,6 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// own preferences) or launched with --no-skip-intro. If the mod loads after the logos have started, they finish
     /// early: SplashLauncher checks the switch every frame.
     /// </summary>
-    /// <summary>SKIP MANUAL (MOD7-T62): the MANUAL popups stay shut at the main menu. Remembered like SKIP INTROS.</summary>
-    internal static class SkipManual
-    {
-        const string Pref = "Mods.BattletechUCU.Coop.SkipManual";
-
-        internal static bool On
-        {
-            get
-            {
-                try { if (PlayerPrefs.HasKey(Pref)) return PlayerPrefs.GetInt(Pref) != 0; }
-                catch (Exception e) { Log.Error("skip manual: could not read the saved choice", e); }
-                return CoopCore.Settings.SkipManual;
-            }
-            set
-            {
-                try { PlayerPrefs.SetInt(Pref, value ? 1 : 0); PlayerPrefs.Save(); }
-                catch (Exception e) { Log.Error("skip manual: could not save the choice", e); }
-                Log.Info("skip manual " + (value ? "on" : "off"));
-            }
-        }
-    }
-
     internal static class SkipIntros
     {
         const string Pref = "Mods.BattletechUCU.Coop.SkipIntros";

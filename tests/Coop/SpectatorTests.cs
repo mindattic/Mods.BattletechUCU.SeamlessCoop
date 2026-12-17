@@ -26,7 +26,7 @@ public class SpectatorTests
         // Reworded with PLAYERS (MOD7-T31): a joiner with no slot "watches".
         Assert.That(CoopRules.ConnectedText("Gun", true), Does.Contain("watch"));
         Assert.That(CoopRules.JoinableLine(), Does.Contain("Invite to Game"));
-        Assert.That(CoopRules.HelpText(1, false), Does.Contain("watch"));
+        Assert.That(CoopRules.LanceText(2), Does.Contain("watch"));
     }
 
     [Test]

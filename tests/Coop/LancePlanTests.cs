@@ -127,10 +127,10 @@ public class LancePlanTests
     }
 
     [Test]
-    public void HelpTextFollowsThePlan()
+    public void LanceTextFollowsThePlan()
     {
         Toggle(1);
-        string help = CoopRules.HelpText(1, false);
+        string help = CoopRules.LanceText(2);
         Assert.That(help, Does.Contain("Player 1 has Mechs 1; Player 2 has Mechs 2-4"));
     }
 

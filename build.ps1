@@ -17,6 +17,8 @@ if (-not (Test-Path (Join-Path $shared 'tools\build-mod.ps1'))) {
     git clone https://github.com/mindattic/Mods.BattletechUCU.Shared.git $shared
     if ($LASTEXITCODE -ne 0) { Write-Host 'Could not get Shared. Install git, or clone it beside this folder.' -ForegroundColor Red; exit 1 }
 }
-$more = @{}; if ($Game3Dir) { $more.Game3Dir = $Game3Dir } # Shared's build-mod.ps1 hands it to the Deploy target (MBUS-T19)
+# Shared's build-mod.ps1 hands it to the Deploy target (MBUS-T19). -Game3Dir '' leaves UCU 3.x out: sent as 'none', since an
+# empty one isn't passed on at all and deploy.ps1 would install into its default UCU 3.x folder.
+$more = @{}; if ($PSBoundParameters.ContainsKey('Game3Dir')) { $more.Game3Dir = $(if ($Game3Dir) { $Game3Dir } else { 'none' }) }
 & (Join-Path $shared 'tools\build-mod.ps1') -ModDir $PSScriptRoot -GameDir $GameDir -NoDeploy:$NoDeploy -NoPause:$NoPause @more
 exit $LASTEXITCODE

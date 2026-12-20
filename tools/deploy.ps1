@@ -18,6 +18,7 @@ param([string]$GameDir = 'D:\Games\Steam\steamapps\common\BATTLETECH-UCU',
       [string]$Game3Dir = 'D:\Games\Steam\steamapps\common\BATTLETECH-UCU-U7',
       [switch]$NoBuild)
 $ErrorActionPreference = 'Stop'
+if ($Game3Dir -eq 'none') { $Game3Dir = '' } # build.ps1 -Game3Dir '': UCU 3.x left out
 $repo = Split-Path $PSScriptRoot -Parent
 $proj = Join-Path $repo 'Mods.BattletechUCU.SeamlessCoop.csproj'
 [xml]$xml = Get-Content -LiteralPath $proj

@@ -146,6 +146,7 @@ public class IntentTests
     }
 
     [TestCase("SelectionStateMove", true)]
+    [TestCase("SelectionStateShadowMove", true)]
     [TestCase("SelectionStateSprint", true)]
     [TestCase("SelectionStateJump", true)]
     [TestCase("SelectionStateMoveBackward", true)]

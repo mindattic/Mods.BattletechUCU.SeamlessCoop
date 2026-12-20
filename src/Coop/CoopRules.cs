@@ -56,7 +56,12 @@ namespace Mods.BattletechUCU.Coop
             waitedSeconds >= 3f && playersTurn && mechToBrace && !orderActive;
 
         /// <summary>The host tells every guest a player waits for the lance's turn to end (MOD7-T70, MOD7-T72): "ccoop|joining|name".</summary>
-        public static string EncodeJoining(string name) => SyncPrefix + "joining|" + (name ?? "").Replace("|", "/");
+        public static string EncodeJoining(string name)
+        {
+            // Kept to the 64 characters DecodeJoining accepts, or a long name lost the line on every guest.
+            string n = (name ?? "").Replace("|", "/");
+            return SyncPrefix + "joining|" + (n.Length > 64 ? n.Substring(0, 64) : n);
+        }
 
         /// <summary>Reads EncodeJoining: the name, or null.</summary>
         public static string DecodeJoining(string payload)
@@ -65,6 +70,18 @@ namespace Mods.BattletechUCU.Coop
             if (payload == null || !payload.StartsWith(head, StringComparison.Ordinal)) return null;
             string name = payload.Substring(head.Length);
             return name.Length == 0 || name.Length > 64 ? null : name;
+        }
+
+        /// <summary>Whether UCU's refusal of a join (CampaignSessionClient.JoinFailed, its English text) ends a guest's wait:
+        /// a wrong password, a full campaign, a ban, a denied request or different game data won't change by trying again,
+        /// so the guest leaves the host's lobby and stops waiting; an unreachable host or an expired request keeps waiting.</summary>
+        public static bool RefusalEndsWait(string english)
+        {
+            string t = english ?? "";
+            return t == "Password authentication failed." || t == "This lobby is full." || t == "You are currently banned from this lobby."
+                || t == "The host denied your join request." || t.StartsWith("Game version mismatch", StringComparison.Ordinal)
+                || t.StartsWith("Game data mismatch", StringComparison.Ordinal) || t.StartsWith("Incompatible", StringComparison.Ordinal)
+                || t.StartsWith("Compatibility details", StringComparison.Ordinal);
         }
 
         public static string AddressCopiedText(string steamId) => "Your address (Steam id " + steamId + ") is copied: a friend types it into DIRECT ADDRESS.";
@@ -1115,9 +1132,10 @@ namespace Mods.BattletechUCU.Coop
         public static bool CanPlanWith(bool mine, bool activatedThisRound, bool availableThisPhase) =>
             mine && !activatedThisRound && availableThisPhase;
 
-        /// <summary>The selection states that pick a spot to move to.</summary>
+        /// <summary>The selection states that pick a spot to move to (ShadowMove, an ability's move, is a SelectionStateMove
+        /// and is labelled MOVE by IntentText, so it shares its spot too).</summary>
         public static bool PicksASpot(string selectionState) =>
-            selectionState == "SelectionStateMove" || selectionState == "SelectionStateSprint" ||
+            selectionState == "SelectionStateMove" || selectionState == "SelectionStateShadowMove" || selectionState == "SelectionStateSprint" ||
             selectionState == "SelectionStateJump" || selectionState == "SelectionStateMoveBackward";
 
         /// <summary>A player's chosen spot for one Mech: "ccoop|aim|player|mech|x|y|z|facing" (world metres, degrees);

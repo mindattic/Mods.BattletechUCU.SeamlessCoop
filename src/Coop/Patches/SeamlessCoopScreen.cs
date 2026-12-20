@@ -176,7 +176,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
         }
 
-        static bool GamePopupUp()
+        internal static bool GamePopupUp()
         {
             try { return LazySingletonBehavior<UIManager>.HasInstance && LazySingletonBehavior<UIManager>.Instance.GetFirstModule<GenericPopup>() != null; }
             catch { return false; }

@@ -205,7 +205,8 @@ namespace Mods.BattletechUCU.Coop.Patches
         /// <summary>Stay in the host's Steam lobby while waiting, so the host sees this player waiting.</summary>
         internal static void StayIn(Steamworks.CSteamID lobby)
         {
-            if (_lobby == lobby) return;
+            // The same lobby again (a second accepted invite): UCU's HandleLobbyEntered has just left it, so enter it again.
+            if (_lobby == lobby) _lobby = Steamworks.CSteamID.Nil;
             LeaveLobby();
             lock (SteamAsyncFile.DispatchLock) Steamworks.SteamMatchmaking.JoinLobby(lobby);
             _lobby = lobby;

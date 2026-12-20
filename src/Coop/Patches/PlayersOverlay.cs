@@ -258,12 +258,12 @@ namespace Mods.BattletechUCU.Coop.Patches
                 var line = new Rect(padX, y - list.y, list.width - 2 * padX, rowH);
                 float x = padX + CoopLook.Badge(line, padX, b.Colour, _style);
                 bool kickable = host && b.Seat >= 2 && CampaignSessionHost.Active != null;
-                GUI.Label(new Rect(x, line.y, line.width - x - (kickable ? kickW + 4 : 0), rowH), b.Header, _style);
+                CoopLook.Fit(new Rect(x, line.y, line.width - x - (kickable ? kickW + 4 : 0), rowH), b.Header, _style);
                 if (kickable && CoopLook.Btn(new Rect(line.xMax - kickW, line.y, kickW, rowH), "KICK", true, true, _button)) kick = b.Id;
                 y += rowH;
                 if (!string.IsNullOrEmpty(b.Where))
                 {
-                    GUI.Label(new Rect(padX + badgeW, y - list.y, list.width - 2 * padX - badgeW, rowH), "<color=#9DA6AE>" + b.Where + "</color>", _style);
+                    CoopLook.Fit(new Rect(padX + badgeW, y - list.y, list.width - 2 * padX - badgeW, rowH), "<color=#9DA6AE>" + b.Where + "</color>", _style);
                     y += rowH;
                 }
                 foreach (SlotLine m in b.Slots)
@@ -271,7 +271,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                     var r = new Rect(padX + badgeW, y - list.y, list.width - 2 * padX - badgeW, rowH);
                     spots.Add((b.Seat, m.Slot, y));
                     bool held = _dragging != null && _dragging.Slot == m.Slot && _dragMoved; // the rows are rebuilt twice a second
-                    GUI.Label(r, "<color=#" + CoopRules.ColourHex[b.Colour] + ">▸</color> " + (held ? "<color=#9DA6AE>" + m.Label + "</color>" : m.Label), _style);
+                    CoopLook.Fit(r, "<color=#" + CoopRules.ColourHex[b.Colour] + ">▸</color> " + (held ? "<color=#9DA6AE>" + m.Label + "</color>" : m.Label), _style);
                     if (host && e.type == EventType.MouseDown && e.button == 0 && r.Contains(e.mousePosition))
                     {
                         _dragging = m; _dragFrom = b.Seat; _dragStart = e.mousePosition; _dragMoved = false;
@@ -282,7 +282,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 ends[b.Seat] = (y, b.Colour);
                 if (b.Slots.Count == 0 && combat != null)
                 {
-                    GUI.Label(new Rect(padX + badgeW, y - list.y, list.width - 2 * padX - badgeW, rowH), "<color=#9DA6AE>" + CoopRules.Spectating + "</color>", _style);
+                    CoopLook.Fit(new Rect(padX + badgeW, y - list.y, list.width - 2 * padX - badgeW, rowH), "<color=#9DA6AE>" + CoopRules.Spectating + "</color>", _style);
                     y += rowH;
                 }
                 targets.Add((b.Seat, new Rect(list.x, blockTop, list.width, y - blockTop)));
@@ -290,12 +290,12 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
             foreach (string note in _notes)
             {
-                GUI.Label(new Rect(padX, y - list.y, list.width - 2 * padX, rowH), "<color=#9DA6AE>" + note + "</color>", _style);
+                CoopLook.Fit(new Rect(padX, y - list.y, list.width - 2 * padX, rowH), "<color=#9DA6AE>" + note + "</color>", _style);
                 y += rowH;
             }
             if (_blocks.Count < 2 && _notes.Count == 0)
             {
-                GUI.Label(new Rect(padX, y - list.y, list.width - 2 * padX, rowH), "<color=#9DA6AE>" + CoopRules.NobodyHereYet + "</color>", _style);
+                CoopLook.Fit(new Rect(padX, y - list.y, list.width - 2 * padX, rowH), "<color=#9DA6AE>" + CoopRules.NobodyHereYet + "</color>", _style);
                 y += rowH;
             }
             GUI.EndGroup();

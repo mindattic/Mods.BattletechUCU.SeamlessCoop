@@ -343,11 +343,14 @@ namespace Mods.BattletechUCU.Coop.Patches
     [HarmonyPatch(typeof(CampaignPermissions), nameof(CampaignPermissions.Allow))]
     internal static class GuestSaveAndQuitPatch
     {
-        static void Postfix(string site, ref bool __result)
+        // A prefix: UCU's Allow shows its ACTION NOT AVAILABLE popup before it returns false, so a postfix that turned the
+        // answer to true still left the guest that popup over their save or load.
+        static bool Prefix(string site, ref bool __result)
         {
-            if (__result || !CampaignPermissions.IsClient) return;
-            if (site == "SimGameExitMenu.Save_And_Quit" && CoopCore.Settings.GuestCanSave) __result = true;
-            else if (site == "SimGameExitMenu.Load_Campaign" && CoopCore.Settings.GuestFullAccess) __result = true;
+            if (!CampaignPermissions.IsClient) return true;
+            if ((site == "SimGameExitMenu.Save_And_Quit" && CoopCore.Settings.GuestCanSave)
+                || (site == "SimGameExitMenu.Load_Campaign" && CoopCore.Settings.GuestFullAccess)) { __result = true; return false; }
+            return true;
         }
     }
 

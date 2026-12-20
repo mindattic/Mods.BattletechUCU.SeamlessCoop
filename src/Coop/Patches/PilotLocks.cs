@@ -190,6 +190,10 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
             else _closedSince = -1f;
 
+            // The MechWarrior on the page was dismissed: UCU refreshes the Barracks without a SetPilot, so check them in
+            // here, or they stayed checked out (and in PARTY's "Barracks:") until another page was opened.
+            if (_viewing != null && onShip && game.Simulation.GetPilot(_viewing) == null) { CheckIn(_viewing); _viewing = null; }
+
             // The MechWarrior on this player's open page came free (their holder moved on or left): take them now, so
             // nobody else can open them while this player is on their page.
             if (_viewing != null && open && now >= _nextRetake && HolderOf(_viewing) == null)

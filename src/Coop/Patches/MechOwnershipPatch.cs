@@ -113,10 +113,14 @@ namespace Mods.BattletechUCU.Coop.Patches
         static bool _failed;
 
         /// <summary>Out of a co-op battle: the labels of its portraits (and through them its actors) aren't held into the
-        /// next session; the portraits and labels themselves went with the battle's UI.</summary>
+        /// next session. UCU pools the combat HUD (UIManager.PoolAllModules), so the portraits come back next battle: their
+        /// labels are destroyed here, or each battle added another (and one still showing kept its old text).</summary>
         internal static void Forget()
         {
-            if (Labels.Count > 0) Labels.Clear();
+            if (Labels.Count == 0) return;
+            foreach (TMPro.TextMeshProUGUI label in Labels.Values)
+                try { if (label != null) UnityEngine.Object.Destroy(label.gameObject); } catch (Exception e) { Log.Error("could not remove a portrait label", e); }
+            Labels.Clear();
         }
 
         internal static void Show(CombatHUDPortrait portrait)

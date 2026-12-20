@@ -98,9 +98,11 @@ namespace Mods.BattletechUCU.Coop.Patches
         static SimGameState _sim;
         static Contract _contract;
         static float _since;
+        static bool _releasing; // Tick's own call: let it through, held or not, or the start was held again every 10 s
 
         static bool Prefix(SimGameState __instance, Contract contract)
         {
+            if (_releasing) return true;
             if (_contract != null) return false; // already holding this start
             try
             {
@@ -141,8 +143,10 @@ namespace Mods.BattletechUCU.Coop.Patches
             // Another save loaded, the main menu, or a battle meanwhile: this start belongs to a game that is gone.
             if (game?.Simulation != sim || game.Combat != null) { Log.Info("held contract start dropped: the game moved on"); return; }
             if (!ready) Log.Info("the host's session didn't come in 10 s: this battle starts single player as in UCU");
-            try { sim.StartContract(contract); } // hosting now: this prefix lets it through
+            _releasing = true;
+            try { sim.StartContract(contract); }
             catch (Exception e) { Log.Error("the held contract start failed", e); }
+            finally { _releasing = false; }
         }
     }
 

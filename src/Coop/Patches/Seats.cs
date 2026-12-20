@@ -62,7 +62,10 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 ForgetOnNewRole();
                 CampaignSessionHost host = CampaignSessionHost.Active;
-                if (host == null || !CoopCore.Settings.SplitByPlayers) { _countKey = null; return; }
+                if (!CoopCore.Settings.SplitByPlayers) { _countKey = null; return; }
+                // The session closing (the host's MAIN MENU ends it) keeps the key: hosting again with the same seats deals
+                // nothing, so the host's arrangement survives the guests rejoining (MOD7-T91). A new role forgets it.
+                if (host == null) return;
                 var here = new List<int> { 1 };
                 // The seats the party has, kept through drops (played 2026-12-12: P2 dropped mid-battle, the lance was dealt
                 // to P1, and on rejoin dealt again, losing the host's own arrangement). A drop or a rejoin deals nothing;

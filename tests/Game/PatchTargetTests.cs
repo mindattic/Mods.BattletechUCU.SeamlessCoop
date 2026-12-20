@@ -160,7 +160,7 @@ public class PatchTargetTests
             "CombatInputPatch", "CombatInputBlockedPatch", "CameraInputPatch", "EscapePatch",
             "JoinedHostPatch",
             // 2026-12-12: the waiting room (MOD7-T25)
-            "StayInHostLobbyPatch", "DirectAddressWaitPatch", "LanListPatch", "HostBeforeRestartedContractPatch",
+            "StayInHostLobbyPatch", "RefusedJoinEndsWaitPatch", "DirectAddressWaitPatch", "LanListPatch", "HostBeforeRestartedContractPatch",
         }.OrderBy(n => n, StringComparer.Ordinal)));
     }
 

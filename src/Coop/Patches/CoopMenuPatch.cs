@@ -398,7 +398,9 @@ namespace Mods.BattletechUCU.Coop.Patches
                 Log.Info("no multiplayer profile: made one with UCU's default callsign (your Steam name) " + (noWait ? "so the starting battle is joinable" : "for the unattended self test"));
                 return (bool)AccessTools.Property(CampaignProfileType, "Ready").GetValue(null, null);
             }
-            if (_askedForCallsign) return false;
+            // Asked already: wait while the popup is up. Cancel or ESC there never calls back, so once no popup is up the
+            // next try (a save loaded, STEAM INVITE) asks again; before, hosting stayed off until the game restarted.
+            if (_askedForCallsign && SeamlessCoopScreen.GamePopupUp()) return false;
             _askedForCallsign = true;
             Log.Info("no multiplayer profile yet: asking for a callsign (UCU's own popup), then hosting");
             Action after = () => { _askedForCallsign = false; TryHost(why + ", callsign chosen"); };

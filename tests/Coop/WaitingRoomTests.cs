@@ -8,6 +8,16 @@ namespace Mods.BattletechUCU.Coop.Tests;
 /// <summary>The waiting room (owner, 2026-12-12, MOD7-T25): a party set up in PLAYERS at the main menu, before UCU can host.</summary>
 public class WaitingRoomTests
 {
+    [TestCase("This lobby is full.", true)]
+    [TestCase("You are currently banned from this lobby.", true)]
+    [TestCase("Game data mismatch (def hash)", true)]
+    [TestCase("Password authentication failed.", true)]
+    [TestCase("Your join request expired. Ask the host to open the lobby again.", false)]
+    [TestCase("Connection timed out.", false)]
+    [TestCase(null, false)]
+    public void ARefusalThatWontChangeEndsTheWait(string english, bool ends) =>
+        Assert.That(CoopRules.RefusalEndsWait(english), Is.EqualTo(ends));
+
     static KeyValuePair<ulong, string> M(ulong id, string name) => new KeyValuePair<ulong, string>(id, name);
 
     [TestCase(3f, true, true, false, true, TestName = "AFriendWaitingOnThePlayersTurnBracesTheLance")]
@@ -49,6 +59,7 @@ public class WaitingRoomTests
         Assert.That(CoopRules.RejoiningText("Ana"), Does.Contain("the lance braces"));
         Assert.That(CoopRules.DecodeJoining(CoopRules.EncodeJoining("Ana")), Is.EqualTo("Ana"), "every player is told (MOD7-T70)");
         Assert.That(CoopRules.DecodeJoining(CoopRules.EncodeJoining("")), Is.Null);
+        Assert.That(CoopRules.DecodeJoining(CoopRules.EncodeJoining(new string('x', 80))), Is.EqualTo(new string('x', 64)), "a long name still reaches the guests");
         Assert.That(CoopRules.DecodeJoining("ccoop|plan|x"), Is.Null);
         Assert.That(CoopRules.AddressCopiedText("765"), Does.Contain("DIRECT ADDRESS"));
     }

@@ -294,6 +294,29 @@ namespace Mods.BattletechUCU.Coop.Patches
     }
 
     /// <summary>
+    /// Guest: the host answered but refused the join (UCU's popup: WRONG PASSWORD, CAMPAIGN FULL, a ban, REQUEST DENIED,
+    /// WRONG GAME VERSION OR CONTENT). Trying again won't change that, so the wait ends and the host's Steam lobby is left;
+    /// before, the guest stayed listed as waiting in the host's PARTY for good (CoopRules.RefusalEndsWait).
+    /// </summary>
+    [HarmonyPatch(typeof(BattleTech.Network.Client.CampaignSessionClient), nameof(BattleTech.Network.Client.CampaignSessionClient.JoinFailed))]
+    internal static class RefusedJoinEndsWaitPatch
+    {
+        static void Postfix(string message)
+        {
+            try
+            {
+                if (!GuestWait.Waiting) return;
+                string english;
+                try { english = BattleTech.Network.CampaignWireText.English(message ?? ""); } catch (Exception) { english = message ?? ""; }
+                if (!CoopRules.RefusalEndsWait(english)) return;
+                Log.Info("the host refused the join (" + english + "): stopped waiting");
+                GuestWait.Joined();
+            }
+            catch (Exception e) { Log.Error("could not stop waiting after the host refused the join", e); }
+        }
+    }
+
+    /// <summary>
     /// Guest: DIRECT ADDRESS waits too. UCU's StartProbe (the address popup) probes a SteamID or an address once and
     /// gives up after 5 s; the mod remembers what was typed, so GuestWait keeps trying until the host loads a save.
     /// </summary>
